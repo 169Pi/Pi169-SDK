@@ -193,6 +193,25 @@ class StorageBackend(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def get_recent_messages(
+        self,
+        session_id: str,
+        *,
+        limit: int,
+    ) -> list[Message]:
+        """
+        Return the most recent N messages for a session in chronological order.
+
+        Args:
+            session_id: Session ID to query.
+            limit: Maximum number of recent messages to return.
+
+        Returns:
+            List of Message objects ordered chronologically (sequence ASC).
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def delete_message(
         self,
         message_id: str,
@@ -229,6 +248,20 @@ class StorageBackend(ABC):
 
         Returns:
             Memory if found, otherwise None.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_memory_by_hash(
+        self,
+        *,
+        session_id: str,
+        content_hash: str,
+    ) -> Memory | None:
+        """
+        Find an existing memory by content hash within a given session.
+
+        Used for O(1) deduplication lookups using the database index.
         """
         raise NotImplementedError
 

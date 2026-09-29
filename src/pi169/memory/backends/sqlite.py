@@ -207,15 +207,19 @@ class SQLiteStorage(StorageBackend):
         self.conn.execute(
             """
             UPDATE sessions
-            SET message_count = message_count + 1
+            SET message_count = message_count + 1,
+                updated_at = ?
             WHERE session_id=?
             """,
-            (message.session_id,),
+            (
+                message.created_at.isoformat(),
+                message.session_id,
+            ),
         )
 
         return message
 
-    def get_message(self, message_id: str):
+    def get_message(self, message_id: str) -> Message | None:
         row = self.conn.execute(
             "SELECT * FROM messages WHERE id=?",
             (message_id,),
@@ -227,12 +231,12 @@ class SQLiteStorage(StorageBackend):
         self,
         session_id: str,
         *,
-        limit=None,
-        before_sequence=None,
-        after_sequence=None,
-    ):
+        limit: int | None = None,
+        before_sequence: int | None = None,
+        after_sequence: int | None = None,
+    ) -> list[Message]:
         query = "SELECT * FROM messages WHERE session_id=?"
-        params = [session_id]
+        params: list[object] = [session_id]
 
         if before_sequence is not None:
             query += " AND sequence < ?"
@@ -244,13 +248,36 @@ class SQLiteStorage(StorageBackend):
 
         query += " ORDER BY sequence ASC"
 
-        if limit:
+        if limit is not None:
             query += " LIMIT ?"
             params.append(limit)
 
         rows = self.conn.execute(query, params).fetchall()
 
         return [Message.from_sqlite(r) for r in rows]
+
+    def get_recent_messages(
+        self,
+        session_id: str,
+        *,
+        limit: int,
+    ) -> list[Message]:
+        if limit <= 0:
+            return []
+
+        rows = self.conn.execute(
+            """
+            SELECT *
+            FROM messages
+            WHERE session_id=?
+            ORDER BY sequence DESC
+            LIMIT ?
+            """,
+            (session_id, limit),
+        ).fetchall()
+
+        rows = list(reversed(rows))
+        return [Message.from_sqlite(row) for row in rows]
 
     def delete_message(self, message_id: str) -> None:
         self.conn.execute(
@@ -263,35 +290,57 @@ class SQLiteStorage(StorageBackend):
     # ------------------------------------------------------------------
 
     def add_memory(self, memory: Memory) -> Memory:
+        memory_type_str = (
+            memory.memory_type.value
+            if hasattr(memory.memory_type, "value")
+            else str(memory.memory_type)
+        )
+
         self.conn.execute(
             """
-            INSERT INTO memory_items VALUES(
-                ?,?,?,?,?,?,?,?,?,?,?,?,?
+            INSERT INTO memory_items (
+                id,
+                session_id,
+                content,
+                memory_type,
+                source_message_id,
+                created_at,
+                updated_at,
+                last_accessed_at,
+                access_count,
+                content_hash,
+                embedding_model,
+                embedding_dimension,
+                embedding_version,
+                metadata
             )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 memory.id,
                 memory.session_id,
                 memory.content,
-                memory.memory_type,
+                memory_type_str,
                 memory.source_message_id,
                 memory.created_at.isoformat(),
                 memory.updated_at.isoformat(),
-                memory.last_accessed_at.isoformat()
-                if memory.last_accessed_at
-                else None,
+                (
+                    memory.last_accessed_at.isoformat()
+                    if memory.last_accessed_at
+                    else None
+                ),
                 memory.access_count,
                 memory.content_hash,
                 memory.embedding_model,
                 memory.embedding_dimension,
                 memory.embedding_version,
-                json.dumps(memory.metadata),
+                json.dumps(memory.metadata) if memory.metadata is not None else None,
             ),
         )
 
         return memory
 
-    def get_memory(self, memory_id: str):
+    def get_memory(self, memory_id: str) -> Memory | None:
         row = self.conn.execute(
             "SELECT * FROM memory_items WHERE id=?",
             (memory_id,),
@@ -299,7 +348,26 @@ class SQLiteStorage(StorageBackend):
 
         return None if row is None else Memory.from_sqlite(row)
 
-    def update_memory(self, memory: Memory):
+    def get_memory_by_hash(
+        self,
+        *,
+        session_id: str,
+        content_hash: str,
+    ) -> Memory | None:
+        row = self.conn.execute(
+            """
+            SELECT *
+            FROM memory_items
+            WHERE session_id=?
+              AND content_hash=?
+            LIMIT 1
+            """,
+            (session_id, content_hash),
+        ).fetchone()
+
+        return None if row is None else Memory.from_sqlite(row)
+
+    def update_memory(self, memory: Memory) -> Memory:
         cursor = self.conn.execute(
             """
             UPDATE memory_items
@@ -337,11 +405,11 @@ class SQLiteStorage(StorageBackend):
         self,
         session_id: str,
         *,
-        limit=None,
-        memory_type=None,
-    ):
+        limit: int | None = None,
+        memory_type: str | None = None,
+    ) -> list[Memory]:
         query = "SELECT * FROM memory_items WHERE session_id=?"
-        params = [session_id]
+        params: list[object] = [session_id]
 
         if memory_type:
             query += " AND memory_type=?"
@@ -349,7 +417,7 @@ class SQLiteStorage(StorageBackend):
 
         query += " ORDER BY created_at DESC"
 
-        if limit:
+        if limit is not None:
             query += " LIMIT ?"
             params.append(limit)
 
@@ -360,15 +428,14 @@ class SQLiteStorage(StorageBackend):
     def search_memories(
         self,
         query: MemoryQuery,
-    ):
+    ) -> list[MemoryResult]:
         """
         Storage-level filtering only.
 
-        Semantic search happens in FAISS.
+        Semantic search happens in FAISS via MemoryRetriever.
         """
         memories = self.get_memories(
             session_id=query.session_id,
-            limit=query.limit,
             memory_type=query.memory_type,
         )
 
@@ -378,13 +445,13 @@ class SQLiteStorage(StorageBackend):
         ]
 
     # ------------------------------------------------------------------
-    # Bulk
+    # Bulk operations
     # ------------------------------------------------------------------
 
     def get_memories_by_ids(
         self,
         memory_ids: Sequence[str],
-    ):
+    ) -> list[Memory]:
         if not memory_ids:
             return []
 
@@ -413,7 +480,7 @@ class SQLiteStorage(StorageBackend):
     def delete_memories_by_session(
         self,
         session_id: str,
-    ):
+    ) -> None:
         self.conn.execute(
             """
             DELETE FROM memory_items
@@ -425,8 +492,8 @@ class SQLiteStorage(StorageBackend):
     def get_all_memories(
         self,
         *,
-        session_id=None,
-    ):
+        session_id: str | None = None,
+    ) -> list[Memory]:
         if session_id:
             rows = self.conn.execute(
                 """
@@ -449,7 +516,7 @@ class SQLiteStorage(StorageBackend):
     def mark_memory_accessed(
         self,
         memory_id: str,
-    ):
+    ) -> None:
         self.conn.execute(
             """
             UPDATE memory_items
@@ -464,11 +531,14 @@ class SQLiteStorage(StorageBackend):
     # Transactions
     # ------------------------------------------------------------------
 
-    def begin_transaction(self):
+    def begin_transaction(self) -> None:
         self.conn.execute("BEGIN")
 
-    def commit(self):
+    def commit(self) -> None:
         self.conn.commit()
 
-    def rollback(self):
+    def rollback(self) -> None:
         self.conn.rollback()
+
+
+__all__ = ["SQLiteStorage"]

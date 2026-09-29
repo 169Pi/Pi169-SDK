@@ -1,8 +1,8 @@
 """
 Pi169 SDK
 """
-
 from .client import Pi169Client
+from .async_client import AsyncPi169Client
 from .exceptions import (
     Pi169Error,
     AlpieError,

@@ -29,7 +29,9 @@ class MemoryRetriever:
           ↓
         SQLite
           ↓
-        session filtering
+        session isolation
+          ↓
+        memory_type filtering (optional)
           ↓
         similarity threshold
           ↓
@@ -40,6 +42,7 @@ class MemoryRetriever:
         - search the vector store
         - fetch actual memories from storage
         - enforce session isolation
+        - apply optional metadata filtering (e.g., memory_type)
         - apply similarity threshold
         - return MemoryResult objects
 
@@ -61,24 +64,17 @@ class MemoryRetriever:
         default_similarity_threshold: float = 0.70,
     ) -> None:
         if default_top_k <= 0:
-            raise ValueError(
-                "default_top_k must be greater than zero."
-            )
+            raise ValueError("default_top_k must be greater than zero.")
 
         if not 0.0 <= default_similarity_threshold <= 1.0:
             raise ValueError(
                 "default_similarity_threshold must be between 0.0 and 1.0."
             )
 
-        if (
-            embedding_provider.dimension
-            != vector_store.dimension
-        ):
+        if embedding_provider.dimension != vector_store.dimension:
             raise ValueError(
-                "Embedding provider dimension does not match "
-                "vector store dimension. "
-                f"Embedding provider: "
-                f"{embedding_provider.dimension}, "
+                "Embedding provider dimension does not match vector store dimension. "
+                f"Embedding provider: {embedding_provider.dimension}, "
                 f"vector store: {vector_store.dimension}."
             )
 
@@ -87,9 +83,7 @@ class MemoryRetriever:
         self._vector_store = vector_store
 
         self._default_top_k = default_top_k
-        self._default_similarity_threshold = (
-            default_similarity_threshold
-        )
+        self._default_similarity_threshold = default_similarity_threshold
 
     # ------------------------------------------------------------------
     # Public API
@@ -103,29 +97,24 @@ class MemoryRetriever:
         Retrieve memories relevant to a query.
 
         Args:
-            query:
-                MemoryQuery containing the query text and retrieval
-                constraints.
+            query: MemoryQuery containing query text and retrieval constraints.
 
         Returns:
-            MemoryResult objects ordered by descending similarity.
+            MemoryResult objects ordered by descending similarity score.
 
         Raises:
-            RetrievalError:
-                If embedding, vector search, or storage access fails.
+            RetrievalError: If embedding, vector search, or storage access fails.
         """
         if not query.session_id:
-            raise ValueError(
-                "session_id is required for memory retrieval."
-            )
+            raise ValueError("session_id is required for memory retrieval.")
 
         query_text = self._get_query_text(query)
-
         if not query_text:
             return []
 
         top_k = self._get_top_k(query)
         threshold = self._get_similarity_threshold(query)
+        memory_type = self._get_memory_type(query)
 
         if top_k <= 0:
             return []
@@ -135,26 +124,16 @@ class MemoryRetriever:
         # --------------------------------------------------------------
 
         try:
-            query_embedding = (
-                self._embedding_provider.embed_one(
-                    query_text
-                )
-            )
+            query_embedding = self._embedding_provider.embed_one(query_text)
         except EmbeddingError as exc:
-            raise RetrievalError(
-                "Failed to generate query embedding."
-            ) from exc
+            raise RetrievalError("Failed to generate query embedding.") from exc
 
         # --------------------------------------------------------------
         # 2. Search FAISS
         # --------------------------------------------------------------
 
-        # Search more candidates than the final top_k because we still
-        # need to enforce session isolation and similarity threshold.
-        candidate_k = max(
-            top_k * 3,
-            top_k,
-        )
+        # Fetch more candidates than requested top_k to account for post-filtering
+        candidate_k = max(top_k * 3, top_k)
 
         try:
             candidates = self._vector_store.search(
@@ -162,9 +141,7 @@ class MemoryRetriever:
                 top_k=candidate_k,
             )
         except VectorStoreError as exc:
-            raise RetrievalError(
-                "Failed to search vector store."
-            ) from exc
+            raise RetrievalError("Failed to search vector store.") from exc
 
         if not candidates:
             return []
@@ -186,19 +163,12 @@ class MemoryRetriever:
         # 4. Fetch actual memory objects from SQLite
         # --------------------------------------------------------------
 
-        memory_ids = [
-            memory_id
-            for memory_id, _ in candidates
-        ]
+        memory_ids = [memory_id for memory_id, _ in candidates]
 
         try:
-            memories = self._storage.get_memories_by_ids(
-                memory_ids
-            )
+            memories = self._storage.get_memories_by_ids(memory_ids)
         except StorageError as exc:
-            raise RetrievalError(
-                "Failed to fetch memories from storage."
-            ) from exc
+            raise RetrievalError("Failed to fetch memories from storage.") from exc
 
         if not memories:
             return []
@@ -207,13 +177,10 @@ class MemoryRetriever:
         # 5. Build lookup map
         # --------------------------------------------------------------
 
-        memory_map = {
-            memory.id: memory
-            for memory in memories
-        }
+        memory_map = {memory.id: memory for memory in memories}
 
         # --------------------------------------------------------------
-        # 6. Session isolation + result construction
+        # 6. Session isolation + memory_type filter + result construction
         # --------------------------------------------------------------
 
         results: list[MemoryResult] = []
@@ -222,12 +189,15 @@ class MemoryRetriever:
             memory = memory_map.get(memory_id)
 
             if memory is None:
-                # FAISS contains an ID that SQLite no longer has.
-                # This can happen if the vector index is stale.
+                # FAISS contains an ID that SQLite no longer has (e.g., stale vector index).
                 continue
 
-            # Mandatory V1 session isolation.
+            # Mandatory V1 session isolation
             if memory.session_id != query.session_id:
+                continue
+
+            # Optional memory_type filtering
+            if memory_type is not None and memory.memory_type != memory_type:
                 continue
 
             results.append(
@@ -252,15 +222,8 @@ class MemoryRetriever:
     ) -> list[list[MemoryResult]]:
         """
         Retrieve memories for multiple queries.
-
-        This method intentionally uses the normal retrieval pipeline
-        for each query. Batch embedding optimization can be added
-        later without changing the public API.
         """
-        return [
-            self.retrieve(query)
-            for query in queries
-        ]
+        return [self.retrieve(query) for query in queries]
 
     # ------------------------------------------------------------------
     # Access tracking
@@ -271,50 +234,36 @@ class MemoryRetriever:
         results: Sequence[MemoryResult],
     ) -> None:
         """
-        Mark successfully retrieved memories as accessed.
-
-        Access tracking is kept separate from retrieval so callers
-        can decide whether retrieval should count as actual usage.
+        Mark successfully retrieved memories as accessed in storage.
         """
         for result in results:
             try:
-                self._storage.mark_memory_accessed(
-                    result.memory.id
-                )
+                self._storage.mark_memory_accessed(result.memory.id)
             except StorageError as exc:
                 raise RetrievalError(
                     "Failed to update memory access metadata."
                 ) from exc
 
     # ------------------------------------------------------------------
-    # Configuration helpers
+    # Configuration & Attribute Normalization Helpers
     # ------------------------------------------------------------------
 
     def _get_query_text(
         self,
         query: MemoryQuery,
     ) -> str:
-        """
-        Extract and normalize query text.
-
-        V1 expects MemoryQuery to expose `query`.
-        """
+        """Extract and normalize query text."""
         text = getattr(query, "query", None)
 
         if text is None:
-            # Compatibility with implementations that call the field
-            # `text` instead of `query`.
+            # Fallback compatibility if field is named `text`
             text = getattr(query, "text", None)
 
         if text is None:
-            raise ValueError(
-                "MemoryQuery must contain a query text."
-            )
+            raise ValueError("MemoryQuery must contain query text.")
 
         if not isinstance(text, str):
-            raise ValueError(
-                "MemoryQuery query text must be a string."
-            )
+            raise ValueError("MemoryQuery query text must be a string.")
 
         return text.strip()
 
@@ -322,25 +271,15 @@ class MemoryRetriever:
         self,
         query: MemoryQuery,
     ) -> int:
-        """
-        Get query-specific top_k when available, otherwise use
-        the retriever default.
-        """
-        value = getattr(
-            query,
-            "top_k",
-            None,
-        )
+        """Get query-specific top_k or fallback to default."""
+        value = getattr(query, "top_k", None)
 
         if value is None:
             return self._default_top_k
 
         value = int(value)
-
         if value <= 0:
-            raise ValueError(
-                "MemoryQuery.top_k must be greater than zero."
-            )
+            raise ValueError("MemoryQuery.top_k must be greater than zero.")
 
         return value
 
@@ -348,27 +287,29 @@ class MemoryRetriever:
         self,
         query: MemoryQuery,
     ) -> float:
-        """
-        Get query-specific similarity threshold when available,
-        otherwise use the retriever default.
-        """
-        value = getattr(
-            query,
-            "similarity_threshold",
-            None,
-        )
+        """Get query-specific similarity threshold or fallback to default."""
+        value = getattr(query, "similarity_threshold", None)
 
         if value is None:
             return self._default_similarity_threshold
 
         value = float(value)
-
         if not 0.0 <= value <= 1.0:
-            raise ValueError(
-                "similarity_threshold must be between 0.0 and 1.0."
-            )
+            raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
 
         return value
+
+    def _get_memory_type(
+        self,
+        query: MemoryQuery,
+    ) -> str | None:
+        """Extract and normalize memory_type filter string or Enum."""
+        value = getattr(query, "memory_type", None)
+
+        if value is None:
+            return None
+
+        return value.value if hasattr(value, "value") else str(value)
 
 
 __all__ = [

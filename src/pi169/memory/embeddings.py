@@ -113,7 +113,7 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
                 f"Failed to load embedding model '{model_name}'."
             ) from exc
 
-        dimension = self._model.get_sentence_embedding_dimension()
+        dimension = self._model.get_embedding_dimension()
 
         if dimension is None:
             raise EmbeddingError(
