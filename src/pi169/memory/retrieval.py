@@ -104,6 +104,7 @@ class MemoryRetriever:
 
         Raises:
             RetrievalError: If embedding, vector search, or storage access fails.
+            ValueError: If required query fields are missing or invalid.
         """
         if not query.session_id:
             raise ValueError("session_id is required for memory retrieval.")
@@ -132,8 +133,7 @@ class MemoryRetriever:
         # 2. Search FAISS
         # --------------------------------------------------------------
 
-        # Fetch more candidates than requested top_k to account for post-filtering
-        candidate_k = max(top_k * 3, top_k)
+        candidate_k = max(top_k * 20, top_k)
 
         try:
             candidates = self._vector_store.search(
@@ -143,24 +143,20 @@ class MemoryRetriever:
         except VectorStoreError as exc:
             raise RetrievalError("Failed to search vector store.") from exc
 
-        if not candidates:
-            return []
+        print("\n[DEBUG] FAISS RETRIEVAL")
+        print("query:", query_text)
+        print("target session_id:", query.session_id)
+        print("candidate_k requested:", candidate_k)
+        print("number of FAISS candidates returned:", len(candidates))
 
-        # --------------------------------------------------------------
-        # 3. Apply similarity threshold
-        # --------------------------------------------------------------
-
-        candidates = [
-            (memory_id, score)
-            for memory_id, score in candidates
-            if score >= threshold
-        ]
+        for memory_id, score in candidates:
+            print(f"  candidate -> score={float(score):.4f} id={memory_id}")
 
         if not candidates:
             return []
 
         # --------------------------------------------------------------
-        # 4. Fetch actual memory objects from SQLite
+        # 3. Fetch actual memory objects from SQLite
         # --------------------------------------------------------------
 
         memory_ids = [memory_id for memory_id, _ in candidates]
@@ -170,36 +166,70 @@ class MemoryRetriever:
         except StorageError as exc:
             raise RetrievalError("Failed to fetch memories from storage.") from exc
 
+        print("\n[DEBUG] SQLITE LOOKUP RESULT")
+        for memory in memories:
+            print(
+                f"  SQLite memory -> id={memory.id} "
+                f"session={memory.session_id} "
+                f"content={memory.content!r}"
+            )
+
         if not memories:
             return []
 
         # --------------------------------------------------------------
-        # 5. Build lookup map
+        # 4. Build lookup map
         # --------------------------------------------------------------
 
         memory_map = {memory.id: memory for memory in memories}
 
         # --------------------------------------------------------------
-        # 6. Session isolation + memory_type filter + result construction
+        # 5. Session isolation + similarity threshold + memory_type filter
         # --------------------------------------------------------------
 
+        print("\n[DEBUG] FILTERING STEP-BY-STEP")
         results: list[MemoryResult] = []
 
         for memory_id, score in candidates:
             memory = memory_map.get(memory_id)
 
             if memory is None:
-                # FAISS contains an ID that SQLite no longer has (e.g., stale vector index).
+                print(f"  [DISCARD] ID {memory_id} missing in SQLite")
                 continue
 
-            # Mandatory V1 session isolation
+            # Mandatory session isolation check
             if memory.session_id != query.session_id:
+                print(
+                    f"  [DISCARD SESSION] id={memory.id} "
+                    f"expected_session={query.session_id!r} "
+                    f"actual_session={memory.session_id!r}"
+                )
                 continue
+
+            print(
+                f"  [MATCH SESSION] id={memory.id} "
+                f"score={score:.4f} "
+                f"threshold={threshold:.4f}"
+            )
 
             # Optional memory_type filtering
             if memory_type is not None and memory.memory_type != memory_type:
+                print(
+                    f"  [DISCARD TYPE] id={memory.id} "
+                    f"expected_type={memory_type} "
+                    f"actual_type={memory.memory_type}"
+                )
                 continue
 
+            # Similarity threshold check
+            if score < threshold:
+                print(
+                    f"  [DISCARD THRESHOLD] id={memory.id} "
+                    f"score={score:.4f} < threshold={threshold:.4f}"
+                )
+                continue
+
+            print(f"  [ACCEPTED RESULT] id={memory.id} score={score:.4f}")
             results.append(
                 MemoryResult(
                     memory=memory,
@@ -278,8 +308,8 @@ class MemoryRetriever:
             return self._default_top_k
 
         value = int(value)
-        if value <= 0:
-            raise ValueError("MemoryQuery.top_k must be greater than zero.")
+        if value < 0:
+            raise ValueError("MemoryQuery.top_k must be non-negative.")
 
         return value
 
