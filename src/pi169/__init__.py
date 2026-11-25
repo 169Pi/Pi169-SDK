@@ -1,6 +1,7 @@
 """
 Pi169 SDK
 """
+
 from .client import Pi169Client
 from .async_client import AsyncPi169Client
 from .exceptions import (
@@ -17,9 +18,12 @@ from .exceptions import (
     ContentPolicyViolationError,
     ContextWindowExceededError,
     UnsupportedParamsError,
+    KeyNotActive,
 )
 
 from .alpie_types import (
+    FunctionCall,
+    ToolCall,
     ChatMessage,
     ChatCompletionRequest,
     ChatCompletionResponse,
@@ -28,15 +32,28 @@ from .alpie_types import (
     Usage,
 )
 
-__version__ = "0.1.4"
+from .model_registry import (
+    ModelSpec,
+    MODEL_REGISTRY,
+    get_model_spec,
+)
 
-#  Backward compatibility
+from .multimodal import (
+    encode_image,
+    extract_video_frames,
+    build_multimodal_content,
+)
+
+__version__ = "0.2.0"
+
+# Backward compatibility
 Alpie = Pi169Client
 
 __all__ = [
     # clients
     "Pi169Client",
     "AsyncPi169Client",
+    "Alpie",
 
     # errors
     "Pi169Error",
@@ -52,12 +69,23 @@ __all__ = [
     "ContentPolicyViolationError",
     "ContextWindowExceededError",
     "UnsupportedParamsError",
+    "KeyNotActive",
 
     # types
+    "FunctionCall",
+    "ToolCall",
     "ChatMessage",
     "ChatCompletionRequest",
     "ChatCompletionResponse",
     "ChatCompletionChoice",
     "StreamChunk",
     "Usage",
+
+    # models & multimodal helpers
+    "ModelSpec",
+    "MODEL_REGISTRY",
+    "get_model_spec",
+    "encode_image",
+    "extract_video_frames",
+    "build_multimodal_content",
 ]

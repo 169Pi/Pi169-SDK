@@ -18,7 +18,7 @@ class MemoryConfig:
     storage_path: str | Path = "~/.pi169/memory"
 
     top_k: int = 5
-    similarity_threshold: float = 0.70
+    similarity_threshold: float = 0.60
     recent_messages: int = 10
 
     fail_mode: str = "silent"

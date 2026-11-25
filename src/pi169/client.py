@@ -5,9 +5,10 @@ Main client class for the Alpie SDK.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator, List, Union
+from typing import Any, Dict, Iterator, List, Optional, Union
 from uuid import uuid4
 
 import httpx
@@ -33,6 +34,10 @@ from pi169.alpie_types import (
     ChatMessage,
     StreamChunk,
 )
+from pi169.model_registry import (
+    get_default_max_tokens,
+    validate_request_for_model,
+)
 
 from pi169.memory.backends.sqlite import SQLiteStorage
 from pi169.memory.config import MemoryConfig
@@ -42,9 +47,41 @@ from pi169.memory.models import MemoryType, Message
 from pi169.memory.vector_store import FAISSVectorStore
 
 
+def _extract_text_from_content(
+    content: Optional[Union[str, List[Dict[str, Any]]]],
+) -> str:
+    """Extract plain text from string or multimodal content blocks for memory storage."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        text_parts = [
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict)
+            and part.get("type") == "text"
+            and part.get("text")
+            and not part.get("text", "").startswith("[Video Frame at ")
+        ]
+        return "\n".join(text_parts)
+    return str(content)
+
+
+def _strip_reasoning_tokens(text: str) -> str:
+    """Remove <think>...</think> reasoning blocks before storing assistant memory."""
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    if "</think>" in cleaned:
+        cleaned = cleaned.split("</think>", 1)[-1]
+    return cleaned.strip()
+
+
 class Pi169Client:
     """
     Synchronous client for interacting with the 169Pi API.
+
+    Supports both `alpie-32b` (Alpie Core) and `alpie_seed` (Alpie Seed multimodal
+    + tool calling).
 
     Args:
         api_key: Your 169pi API key.
@@ -263,7 +300,8 @@ class ChatCompletions:
     """
     Handler for chat completion endpoints.
 
-    Supports standard and streaming responses with optional local memory orchestration.
+    Supports standard and streaming responses with optional local memory orchestration,
+    multimodal inputs (`alpie_seed`), and tool calling (`alpie_seed`).
     """
 
     def __init__(self, client: Pi169Client):
@@ -274,12 +312,15 @@ class ChatCompletions:
         self,
         model: str,
         messages: List[Union[ChatMessage, dict]],
-        max_tokens: int = 1000,
+        max_tokens: Optional[int] = None,
         temperature: float = 1.0,
         stream: bool = False,
         top_p: float = 1.0,
         frequency_penalty: float = 0.0,
         presence_penalty: float = 0.0,
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
+        parallel_tool_calls: Optional[bool] = None,
         memory: bool = False,
         session_id: str | None = None,
     ) -> Union[ChatCompletionResponse, Iterator[StreamChunk]]:
@@ -293,6 +334,9 @@ class ChatCompletions:
 
         When memory is disabled, request behavior remains unchanged.
         """
+        resolved_max_tokens = (
+            max_tokens if max_tokens is not None else get_default_max_tokens(model)
+        )
 
         chat_messages: list[ChatMessage] = []
 
@@ -300,21 +344,24 @@ class ChatCompletions:
             if isinstance(msg, ChatMessage):
                 chat_messages.append(msg)
             elif isinstance(msg, dict):
-                try:
-                    chat_messages.append(
-                        ChatMessage(
-                            role=msg["role"],
-                            content=msg["content"],
-                        )
-                    )
-                except KeyError as exc:
-                    raise APIError(
-                        f"Message is missing required field: {exc}"
-                    )
+                if "role" not in msg:
+                    raise APIError("Message is missing required field: 'role'")
+                if "content" not in msg and "tool_calls" not in msg:
+                    raise APIError("Message is missing required field: 'content'")
+                chat_messages.append(ChatMessage.from_dict(msg))
             else:
                 raise APIError(
                     f"Invalid message type: {type(msg)}"
                 )
+
+        # Validate model constraints (max_tokens bounds, multimodal support, tool calling support)
+        validate_request_for_model(
+            model=model,
+            messages=chat_messages,
+            max_tokens=resolved_max_tokens,
+            tools=tools,
+            tool_choice=tool_choice,
+        )
 
         # Preserve caller's input messages for accurate fallback in silent mode
         original_chat_messages = list(chat_messages)
@@ -368,6 +415,19 @@ class ChatCompletions:
                     for msg in context
                 ]
 
+                # Preserve multimodal attachments on the latest user turn if present
+                latest_user = next(
+                    (m for m in reversed(original_chat_messages) if m.role == "user"),
+                    None,
+                )
+                if (
+                    latest_user is not None
+                    and isinstance(latest_user.content, list)
+                    and context_messages
+                    and context_messages[-1].role == "user"
+                ):
+                    context_messages[-1].content = latest_user.content
+
                 # Combine caller system instructions with retrieved memory context
                 chat_messages = system_messages + context_messages
                 memory_session_id = session_id
@@ -387,12 +447,15 @@ class ChatCompletions:
         request = ChatCompletionRequest(
             model=model,
             messages=chat_messages,
-            max_tokens=max_tokens,
+            max_tokens=resolved_max_tokens,
             temperature=temperature,
             stream=stream,
             top_p=top_p,
             frequency_penalty=frequency_penalty,
             presence_penalty=presence_penalty,
+            tools=tools,
+            tool_choice=tool_choice,
+            parallel_tool_calls=parallel_tool_calls,
         )
 
         if stream:
@@ -438,6 +501,10 @@ class ChatCompletions:
         if current_user is None:
             return None
 
+        text_content = _extract_text_from_content(current_user.content)
+        if not text_content.strip():
+            return None
+
         session = manager.get_or_create_session(session_id)
         now = datetime.now(timezone.utc)
 
@@ -446,7 +513,7 @@ class ChatCompletions:
             session_id=session_id,
             turn_id=str(uuid4()),
             role="user",
-            content=current_user.content,
+            content=text_content,
             sequence=session.message_count + 1,
             created_at=now,
             token_count=None,
@@ -459,12 +526,16 @@ class ChatCompletions:
         manager: MemoryManager,
         session_id: str,
         user_message: Message | None,
-        assistant_content: str,
+        assistant_content: Optional[str],
     ) -> None:
         """
         Persist the completed user + assistant turn and semantic memory.
         """
-        if not assistant_content.strip():
+        if not assistant_content:
+            return
+
+        assistant_content = _strip_reasoning_tokens(assistant_content)
+        if not assistant_content:
             return
 
         session = manager.get_or_create_session(session_id)
@@ -553,7 +624,7 @@ class ChatCompletions:
                 and session_id is not None
                 and result.choices
             ):
-                assistant_content = (
+                assistant_content = _extract_text_from_content(
                     result.choices[0].message.content
                 )
 

@@ -1,31 +1,38 @@
 # Pi169 Python SDK
 
-[![PyPI](https://img.shields.io/badge/PyPI-pi169-blue)](https://pypi.org/project/pi169/0.1/)
+[![PyPI](https://img.shields.io/badge/PyPI-pi169-blue)](https://pypi.org/project/pi169/)
 
-Pi169 is the official Python SDK and CLI for Alpie-Core, a fine-tuned 32B reasoning model running in native 4-bit precision. It provides a production-ready interface for synchronous, asynchronous, and streaming inference, designed for real-world workloads.
+Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie Core (`alpie-32b`)**—a fine-tuned 32B reasoning model running in native 4-bit precision—and **Alpie Seed (`alpie_seed`)**—a 9B multimodal model supporting text, images, video, and tool calling. It provides a production-ready interface for synchronous, asynchronous, and streaming inference, designed for real-world workloads.
 
 ## Quick Start
 
 ```bash
-# Install the SDK
-pip install pi169
+# Install the SDK (with optional image & video support)
+pip install "pi169[all]"
 
 # Set your API key
 export ALPIE_API_KEY="your_key_here"
 
 # Start using the CLI
 pi169 "Explain 4-bit quantization in simple terms"
+pi169 "Summarize this chart" --model alpie_seed --image Benchmark.png --stream
 ```
 
-That's it! You're ready to interact with Alpie-Core from your terminal.
+That's it! You're ready to interact with Alpie Core and Alpie Seed from your terminal.
 
 ## Installation
 
 ```bash
+# Base SDK
 pip install pi169
+
+# Optional multimodal extras for Alpie Seed
+pip install "pi169[image]"   # Pillow support for PIL.Image inputs
+pip install "pi169[video]"   # OpenCV support for video frame extraction
+pip install "pi169[all]"     # Both image and video extras
 ```
 
-Python 3.10+ required
+Python 3.10+ required.
 
 ## Authentication
 
@@ -40,13 +47,13 @@ client = Pi169Client(api_key="YOUR_API_KEY")
 
 **Asynchronous Client:**
 ```python
-from pi169.async_client import AsyncPi169Client
+from pi169 import AsyncPi169Client
 
 client = AsyncPi169Client(api_key="YOUR_API_KEY")
 ```
 
-Every request automatically sends ([Create API Key](https://playground.169pi.ai/dashboard/api-keys))
-```
+Every request automatically sends ([Create API Key](https://playground.169pi.ai/dashboard/api-keys)):
+```text
 Authorization: Bearer <API_KEY>
 ```
 
@@ -58,7 +65,7 @@ from pi169 import Pi169Client
 
 client = Pi169Client(
     api_key="YOUR_API_KEY",
-    base_url="https://api.169pi.com/v1",
+    base_url="[https://api.169pi.com/v1](https://api.169pi.com/v1)",
     timeout=60.0,
     max_retries=2,
 )
@@ -66,34 +73,51 @@ client = Pi169Client(
 
 **Asynchronous Client:**
 ```python
-from pi169.async_client import AsyncPi169Client
+from pi169 import AsyncPi169Client
 
 client = AsyncPi169Client(
     api_key="YOUR_API_KEY",
-    base_url="https://api.169pi.com/v1",
+    base_url="[https://api.169pi.com/v1](https://api.169pi.com/v1)",
     timeout=60.0,
     max_retries=2,
 )
 ```
 
-- `base_url` → API root
-- `timeout` → max wait time
+- `base_url` → API root (`https://api.169pi.com/v1`)
+- `timeout` → max wait time in seconds
 - `max_retries` → safe retry logic for network issues
+- `memory_config` → optional `MemoryConfig` for local SQLite + FAISS session memory
+
+## Available Models
+
+| Model ID | Product Name | Parameters | Context Window | Max Tokens | Capabilities |
+|----------|--------------|------------|----------------|------------|--------------|
+| `alpie-32b` | Alpie Core | 32B (4-bit) | 65,536 | Up to 16,384 | Text, Reasoning, Mathematics, Coding |
+| `alpie_seed` | Alpie Seed | ~9B (Qwen3.5-9B) | 262,144 | 500 – 100,000 | Text, Images, Video (frame-based), Tool Calling, 50+ Languages |
+
+> **Important (`alpie_seed` token limits):** `alpie_seed` requires `max_tokens` between **500 and 100,000**. When `max_tokens` is omitted, the SDK automatically defaults to `1024` for `alpie_seed` and `1000` for `alpie-32b`.
+
+### Performance Benchmarks
+
+![Alpie 32B Benchmark Results](Benchmark.png)
 
 ## Features
 
-- **CLI Integration** for quick command-line interactions
-- Streaming & Non-Streaming Chat Completions
+- **Multi-Model Support** for `alpie-32b` (Alpie Core) and `alpie_seed` (Alpie Seed) with pre-flight parameter validation
+- **Multimodal Inputs (`alpie_seed`)** via `encode_image`, `extract_video_frames`, and `build_multimodal_content`
+- **Tool / Function Calling (`alpie_seed`)** with OpenAI-compatible `tools`, `tool_choice`, and `ToolCall` / `FunctionCall` types
+- **Opt-In Local Semantic Memory** (`memory=True`, `session_id=...`) backed by SQLite and FAISS
+- **CLI Integration** for text, image, video, tool-calling, and persistent memory workflows
+- **Streaming & Non-Streaming Chat Completions**
 - **Async/Await Support** for high-performance concurrent requests
-- Clean, type-safe Python Interface (dataclasses, type hints)
-- Robust Error Handling with typed exceptions
-- Production-Ready Networking (retries, timeouts, httpx)
-- Fully Tested with pytest
-- Optimized for Reasoning Models
+- **Clean, Type-Safe Python Interface** (dataclasses, type hints)
+- **Robust Error Handling** with typed exceptions
+- **Production-Ready Networking** (timeouts, connection pooling, httpx)
+- **Fully Tested with pytest**
 
 ## CLI Integration
 
-The Pi169 SDK includes a powerful command-line interface for quick interactions with the Alpie model directly from your terminal.
+The Pi169 SDK includes a command-line interface for quick interactions with Alpie models directly from your terminal.
 
 ### Setting Up Your API Key
 
@@ -126,11 +150,38 @@ pi169 "What is the capital of France?"
 pi169 "What is the capital of France?" --stream
 ```
 
-The CLI automatically uses the `ALPIE_API_KEY` environment variable for authentication, making it easy to interact with the API without writing any code.
+**Alpie Seed Multimodal (Image & Video):**
+```bash
+# Image understanding
+pi169 "Summarize this chart" --model alpie_seed --image Benchmark.png --stream
+
+# Video understanding (extracts timestamped frames automatically)
+pi169 "Describe what happens in this demo video" --model alpie_seed --video demo.mp4 --max-frames 8 --stream
+```
+
+**Alpie Seed Tool Calling:**
+```bash
+pi169 "What is the weather in Patna right now?" --model alpie_seed --test-tools --stream
+```
+
+**Persistent Session Memory:**
+```bash
+pi169 "Remember that my target latency is 150ms" --model alpie_seed --memory --session-id prod-notes
+pi169 "What is my target latency?" --model alpie_seed --memory --session-id prod-notes
+```
 
 ### CLI Options
 
+- `--model` → Model identifier (`alpie-32b` or `alpie_seed`, default: `alpie-32b`)
 - `--stream` → Enable streaming mode for real-time token-by-token responses
+- `--max-tokens` → Maximum tokens to generate (`500`–`100000` for `alpie_seed`)
+- `--image` → Path or URL to an image (repeatable for multiple images, `alpie_seed` only)
+- `--video` → Path to a local video file (`alpie_seed` only, requires `opencv-python-headless`)
+- `--max-frames` → Maximum video frames to sample when `--video` is passed (default: `8`)
+- `--test-tools` → Run a full tool-calling round-trip using built-in demo tools (`alpie_seed` only)
+- `--tools-file` → Path to a JSON file containing OpenAI-compatible tool definitions
+- `--memory` → Enable persistent local SQLite + FAISS memory
+- `--session-id` → Memory session ID for conversation isolation (default: `cli-default`)
 
 ## Quickstart Examples
 
@@ -183,23 +234,152 @@ client = Pi169Client(api_key=api_key)
 
 stream = client.chat.completions.create(
     model="alpie-32b",
-    messages=[{"role": "user", "content": "what is the capital of france?"}],
+    messages=[{"role": "user", "content": "What is the capital of France?"}],
     stream=True,
 )
 
 for chunk in stream:
-    if not chunk.choices:
-        continue
-
-    choice = chunk.choices[0]   
-    delta = choice.get("delta", {})
-
-    content = delta.get("content")
-    if content:
-        print(content, end="", flush=True)
+    if chunk.delta_content:
+        print(chunk.delta_content, end="", flush=True)
+print()
 ```
 
 Streaming responses yield partial tokens in real time — ideal for chatbots, UIs, and live applications.
+
+---
+
+### Multimodal Usage (`alpie_seed`)
+
+#### Image and Video Understanding
+Use `build_multimodal_content`, `encode_image`, or `extract_video_frames` to send images (local paths, URLs, bytes, or `PIL.Image`) and videos to `alpie_seed`:
+
+```python
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client, build_multimodal_content
+
+load_dotenv()
+
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"])
+
+content = build_multimodal_content(
+    text="Summarize the chart in the image and describe the sequence of events in the video.",
+    images=["Benchmark.png"],
+    video="alpie_offline_mobile_demo.mp4",
+    max_video_frames=8,
+)
+
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": content}],
+    max_tokens=1024,
+)
+
+print(response.choices[0].message.content)
+```
+
+---
+
+### Tool / Function Calling (`alpie_seed`)
+
+`alpie_seed` supports OpenAI-compatible tool definitions and structured `ToolCall` responses:
+
+```python
+import json
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"])
+
+tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": "Get the current weather for a city.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "city": {"type": "string", "description": "City name"}
+                },
+                "required": ["city"],
+            },
+        },
+    }
+]
+
+messages = [{"role": "user", "content": "What is the weather in Patna right now?"}]
+
+# Step 1: Model decides to invoke a tool
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=messages,
+    tools=tools,
+    tool_choice="auto",
+)
+
+assistant_msg = response.choices[0].message
+if assistant_msg.tool_calls:
+    messages.append(assistant_msg.to_dict())
+
+    for tool_call in assistant_msg.tool_calls:
+        args = json.loads(tool_call.function.arguments)
+        # Execute local tool logic
+        tool_result = json.dumps({"city": args["city"], "temp_c": 26, "condition": "Clear"})
+
+        messages.append({
+            "role": "tool",
+            "tool_call_id": tool_call.id,
+            "name": tool_call.function.name,
+            "content": tool_result,
+        })
+
+    # Step 2: Model generates final response using tool output
+    final_response = client.chat.completions.create(
+        model="alpie_seed",
+        messages=messages,
+        tools=tools,
+    )
+    print(final_response.choices[0].message.content)
+```
+
+---
+
+### Opt-In Persistent Memory (`SQLite + FAISS`)
+
+Enable session-isolated local semantic memory across turns by passing `memory=True` and `session_id`:
+
+```python
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"])
+
+# Turn 1: Save context to session
+client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "Our production cluster runs in Patna with max_tokens=2048."}],
+    memory=True,
+    session_id="ops-session",
+)
+
+# Turn 2: Recall context automatically in a subsequent request
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "Where is our cluster hosted and what is max_tokens?"}],
+    memory=True,
+    session_id="ops-session",
+)
+print(response.choices[0].message.content)
+
+client.close()
+```
 
 ---
 
@@ -210,7 +390,7 @@ Streaming responses yield partial tokens in real time — ideal for chatbots, UI
 import asyncio
 import os
 from dotenv import load_dotenv
-from pi169.async_client import AsyncPi169Client
+from pi169 import AsyncPi169Client
 
 load_dotenv()
 
@@ -219,16 +399,14 @@ async def main():
     if not api_key:
         raise ValueError("API key missing")
 
-    client = AsyncPi169Client(api_key=api_key)
-
-    response = await client.chat.completions.create(
-        model="alpie-32b",
-        messages=[
-            {"role": "user", "content": "What is the capital of France?"}
-        ],
-    )
-
-    print(response.choices[0].message.content)
+    async with AsyncPi169Client(api_key=api_key) as client:
+        response = await client.chat.completions.create(
+            model="alpie_seed",
+            messages=[
+                {"role": "user", "content": "What is the capital of France?"}
+            ],
+        )
+        print(response.choices[0].message.content)
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -239,7 +417,7 @@ if __name__ == "__main__":
 import asyncio
 import os
 from dotenv import load_dotenv
-from pi169.async_client import AsyncPi169Client
+from pi169 import AsyncPi169Client
 
 load_dotenv()
 
@@ -248,25 +426,19 @@ async def main():
     if not api_key:
         raise ValueError("API key missing")
 
-    client = AsyncPi169Client(api_key=api_key)
+    async with AsyncPi169Client(api_key=api_key) as client:
+        stream = await client.chat.completions.create(
+            model="alpie_seed",
+            messages=[
+                {"role": "user", "content": "What is the capital of France?"}
+            ],
+            stream=True,
+        )
 
-    stream = await client.chat.completions.create(
-        model="alpie-32b",
-        messages=[
-            {"role": "user", "content": "What is the capital of France?"}
-        ],
-        stream=True,
-    )
-
-    async for chunk in stream:
-        if not chunk.choices:
-            continue
-        choice = chunk.choices[0]
-        delta = choice.get("delta", {})
-
-        content = delta.get("content")
-        if content:
-            print(content, end="", flush=True)
+        async for chunk in stream:
+            if chunk.delta_content:
+                print(chunk.delta_content, end="", flush=True)
+        print()
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -279,7 +451,7 @@ Process multiple requests concurrently for better performance:
 import asyncio
 import os
 from dotenv import load_dotenv
-from pi169.async_client import AsyncPi169Client
+from pi169 import AsyncPi169Client
 
 load_dotenv()
 
@@ -288,38 +460,25 @@ async def main():
     if not api_key:
         raise ValueError("API key missing")
 
-    client = AsyncPi169Client(api_key=api_key)
+    async with AsyncPi169Client(api_key=api_key) as client:
+        tasks = [
+            client.chat.completions.create(
+                model="alpie-32b",
+                messages=[{"role": "user", "content": f"What is {n} + {n}?"}]
+            )
+            for n in range(1, 6)
+        ]
 
-    # Create multiple tasks
-    tasks = [
-        client.chat.completions.create(
-            model="alpie-32b",
-            messages=[{"role": "user", "content": f"What is {n} + {n}?"}]
-        )
-        for n in range(1, 6)
-    ]
+        responses = await asyncio.gather(*tasks)
 
-    # Execute concurrently
-    responses = await asyncio.gather(*tasks)
-
-    for i, response in enumerate(responses, 1):
-        print(f"Response {i}: {response.choices[0].message.content}")
+        for i, response in enumerate(responses, 1):
+            print(f"Response {i}: {response.choices[0].message.content}")
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
 ---
-
-## Available Models
-
-| Model | Parameters | Description |
-|-------|------------|-------------|
-| alpie-32b | 32B | Advanced reasoning model |
-
-### Performance Benchmarks
-
-![Alpie 32B Benchmark Results](Benchmark.png)
 
 ## Rate Limits and Quotas
 
@@ -347,7 +506,7 @@ If you exceed the limit, the API will return:
 
 - Batch multiple operations into fewer requests
 - Use streaming for long outputs to avoid token bursts
-- Maintain conversation history efficiently
+- Maintain conversation history efficiently (or use `memory=True` with `session_id`)
 - Cache responses when appropriate
 - Spread requests evenly instead of sending them in spikes
 - **Use async client for concurrent requests** to maximize throughput while respecting rate limits
@@ -363,7 +522,7 @@ class Pi169Error(Exception):
 ```
 
 ### Exception Hierarchy
-```
+```text
 Pi169Error
 ├── APIError
 ├── ContentPolicyViolationError
@@ -412,6 +571,7 @@ except Pi169Error as e:
 from pi169 import (
     Pi169Client,
     AuthError,
+    UnsupportedParamsError,
     RateLimitError,
     TimeoutError,
     KeyNotActive,
@@ -423,9 +583,9 @@ client = Pi169Client(api_key="YOUR_API_KEY")
 
 try:
     response = client.chat.completions.create(
-        model="alpie-32b",
+        model="alpie_seed",
         messages=[{"role": "user", "content": "Hello!"}],
-        max_tokens=100
+        max_tokens=500,
     )
 
 except AuthError:
@@ -433,6 +593,9 @@ except AuthError:
 
 except KeyNotActive:
     print("Your API key is not active.")
+
+except UnsupportedParamsError as e:
+    print("Invalid parameter for model:", e.message)
 
 except RateLimitError:
     print("Rate limit exceeded. Please try again later.")
@@ -456,9 +619,10 @@ Error handling works identically in async contexts:
 
 ```python
 import asyncio
-from pi169.async_client import AsyncPi169Client
 from pi169 import (
+    AsyncPi169Client,
     AuthError,
+    UnsupportedParamsError,
     RateLimitError,
     TimeoutError,
     KeyNotActive,
@@ -467,35 +631,37 @@ from pi169 import (
 )
 
 async def main():
-    client = AsyncPi169Client(api_key="YOUR_API_KEY")
+    async with AsyncPi169Client(api_key="YOUR_API_KEY") as client:
+        try:
+            response = await client.chat.completions.create(
+                model="alpie_seed",
+                messages=[{"role": "user", "content": "Hello!"}],
+                max_tokens=500,
+            )
 
-    try:
-        response = await client.chat.completions.create(
-            model="alpie-32b",
-            messages=[{"role": "user", "content": "Hello!"}],
-            max_tokens=100
-        )
+        except AuthError:
+            print("Invalid API key.")
 
-    except AuthError:
-        print("Invalid API key.")
+        except KeyNotActive:
+            print("Your API key is not active.")
 
-    except KeyNotActive:
-        print("Your API key is not active.")
+        except UnsupportedParamsError as e:
+            print("Invalid parameter for model:", e.message)
 
-    except RateLimitError:
-        print("Rate limit exceeded. Please try again later.")
+        except RateLimitError:
+            print("Rate limit exceeded. Please try again later.")
 
-    except TimeoutError:
-        print("The request timed out.")
+        except TimeoutError:
+            print("The request timed out.")
 
-    except ModelNotFoundError:
-        print("The requested model does not exist.")
+        except ModelNotFoundError:
+            print("The requested model does not exist.")
 
-    except Pi169Error as e:
-        print("A Pi169 SDK error occurred:", e)
+        except Pi169Error as e:
+            print("A Pi169 SDK error occurred:", e)
 
-    else:
-        print("Response:", response.choices[0].message.content)
+        else:
+            print("Response:", response.choices[0].message.content)
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -505,14 +671,17 @@ if __name__ == "__main__":
 
 | API Error | SDK Exception |
 |-----------|---------------|
-| 401 auth failure | AuthError |
-| 402 key not active | KeyNotActive |
-| 400 invalid params | UnsupportedParamsError |
-| 413 context window exceeded | ContextWindowExceededError |
-| 404 model not found | ModelNotFoundError |
-| 429 rate limit exceeded | RateLimitError |
-| 500 internal server error | ServerError |
-| 503 engine overloaded | EngineOverloadedError |
+| 401 auth failure | `AuthError` |
+| 402 key not active | `KeyNotActive` |
+| 402 credit/quota limit exceeded | `LimitExceededError` |
+| 400 invalid params (or local validation failure) | `UnsupportedParamsError` |
+| 400 context window exceeded | `ContextWindowExceededError` |
+| 400 / 403 content policy violation | `ContentPolicyViolationError` |
+| 404 model not found | `ModelNotFoundError` |
+| 429 rate limit exceeded | `RateLimitError` |
+| 500 internal server error | `ServerError` |
+| 503 engine overloaded | `EngineOverloadedError` |
+| 504 request timeout | `TimeoutError` |
 
 ## Best Practices
 
@@ -520,17 +689,17 @@ if __name__ == "__main__":
 
 **Use CLI when:**
 - Quick testing or prototyping
-- One-off queries or experiments
+- One-off queries, image/video analysis, or tool-calling smoke tests
 - Shell scripting and automation
 - Learning the API without writing code
 - Debugging API responses
 
 **Use Python SDK when:**
 - Building applications or services
-- Need complex conversation flows
-- Require error handling and retries
+- Need complex multi-turn or tool-calling workflows
+- Require granular error handling and retries
 - Processing multiple requests
-- Integration with existing Python code
+- Integrating with existing Python code
 
 ### When to Use Async vs Sync
 
@@ -547,79 +716,38 @@ if __name__ == "__main__":
 - Working in environments without async support
 - Prototyping or learning
 
-## Recommended Project Structure
-```
-pi169/
-├── __init__.py
-├── client.py
-├── async_client.py
-├── cli.py
-├── chat/
-│   ├── completions.py
-│   └── async_completions.py
-├── types.py
-├── errors.py
-└── utils/
-    └── http.py
+## Project Structure
+
+```text
+src/pi169/
+├── __init__.py          # Public exports (clients, types, multimodal & model helpers, errors)
+├── alpie_types.py       # Dataclasses for messages, multimodal content, ToolCall, StreamChunk
+├── model_registry.py    # Model specs & pre-flight validation (alpie-32b, alpie_seed)
+├── multimodal.py        # encode_image, extract_video_frames, build_multimodal_content
+├── client.py            # Synchronous Pi169Client
+├── async_client.py      # Asynchronous AsyncPi169Client
+├── cli.py               # CLI entrypoint (text, image, video, tool-calling, memory)
+├── exceptions.py        # Typed exception hierarchy
+└── memory/              # Optional SQLite + FAISS local semantic memory subsystem
+    ├── config.py
+    ├── context_builder.py
+    ├── embeddings.py
+    ├── manager.py
+    ├── models.py
+    ├── retrieval.py
+    ├── storage.py
+    ├── vector_store.py
+    └── backends/
 ```
 
 ## Testing
 
-The Pi169 SDK includes a complete pytest-based test suite.
+The Pi169 SDK includes a pytest-based test suite.
 
 **Run all tests:**
 ```bash
 pytest
 ```
-
-### Test Directory Structure
-```
-project-root/
-│
-├── src/
-│   └── pi169/
-│       ├── __init__.py
-│       ├── client.py
-│       ├── async_client.py
-│       ├── cli.py
-│       ├── errors.py
-│       ├── types.py
-│       ├── chat/
-│       │   ├── completions.py
-│       │   ├── async_completions.py
-│       │   └── schemas.py
-│       └── utils/
-│           └── http.py
-│
-└── tests/
-    ├── test_streaming.py
-    ├── test_async_streaming.py
-    ├── test_error_mapping.py
-    ├── test_async_error_mapping.py
-    ├── test_timeout.py
-    ├── test_async_timeout.py
-    ├── test_retry_logic.py
-    ├── test_async_retry_logic.py
-    ├── test_chat_completions.py
-    ├── test_async_chat_completions.py
-    └── test_cli.py
-```
-
-### What Each Test File Covers
-
-| Test File | Purpose |
-|-----------|---------|
-| test_streaming.py | Verifies streaming responses & chunk iteration |
-| test_async_streaming.py | Verifies async streaming responses |
-| test_error_mapping.py | Ensures correct mapping to SDK exceptions |
-| test_async_error_mapping.py | Tests async error handling |
-| test_timeout.py | Tests request timeout behavior |
-| test_async_timeout.py | Tests async timeout behavior |
-| test_retry_logic.py | Validates retry handling on failures |
-| test_async_retry_logic.py | Tests async retry logic |
-| test_chat_completions.py | Tests non-streaming chat completion flow |
-| test_async_chat_completions.py | Tests async non-streaming completions |
-| test_cli.py | Tests CLI functionality and argument parsing |
 
 ### Install Test Dependencies
 ```bash
@@ -684,19 +812,32 @@ client = Pi169Client(api_key=api_key)
 
 For questions, feature requests, or bug reports:
 
-- **GitHub Issues:** [https://github.com/169Pi/Pi169-SDK](https://github.com/169Pi/Pi169-SDK)
+- **Playground & API Keys:** [https://playground.169pi.ai/](https://playground.169pi.ai/)
+- **GitHub Issues:** [https://github.com/169Pi/SDK_DEV](https://github.com/169Pi/SDK_DEV)
 - **Support Email:** support@169pi.com
 
 When contacting support, include:
 
 - SDK version
 - Python version
+- Model identifier (`alpie-32b` or `alpie_seed`)
 - API endpoint used
-- Error message or traceback
-- Minimal reproducible example if possible
+- HTTP status code and error message or traceback
+- Minimal reproducible example if possible (never include your API key)
 - Whether you're using sync, async, or CLI
 
 ## Changelog
+
+### Version 0.2.0
+
+**Added support for Alpie Seed (`alpie_seed`), multimodal inputs, tool calling, and local semantic memory.**
+
+**New Features:**
+- **Alpie Seed (`alpie_seed`) Support:** Added model registry (`MODEL_REGISTRY`, `get_model_spec`) with automatic `max_tokens` defaults and pre-flight validation (`500`–`100,000` token range, 262K context window)
+- **Multimodal Helpers:** Added `encode_image`, `extract_video_frames`, and `build_multimodal_content` for images and timestamped video frame extraction
+- **Tool Calling:** Added `tools`, `tool_choice`, and `parallel_tool_calls` parameters along with `ToolCall` and `FunctionCall` dataclasses across sync, async, and streaming APIs
+- **Local Semantic Memory:** Added opt-in session-isolated memory (`memory=True`, `session_id=...`) backed by SQLite and FAISS with reasoning-token filtering
+- **CLI Enhancements:** Added `--model`, `--image`, `--video`, `--max-frames`, `--max-tokens`, `--test-tools`, `--tools-file`, `--memory`, and `--session-id` flags
 
 ### Version 0.1
 
@@ -714,13 +855,6 @@ When contacting support, include:
 - Retry logic, timeout configuration, and base client setup
 - Available models listing
 - Full pytest-based test suite
-
-**Documentation:**
-- CLI usage guide and examples
-- Comprehensive async usage examples
-- Best practices for CLI vs Python SDK and sync vs async
-- Test suite documentation
-- Environment variable support examples
 
 ## License
 
