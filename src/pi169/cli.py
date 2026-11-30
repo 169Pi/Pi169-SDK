@@ -73,6 +73,7 @@ def _execute_demo_tool(name: str, raw_arguments: str) -> str:
                     "model_id": spec.model_id,
                     "display_name": spec.display_name,
                     "context_window": spec.context_window,
+                    "supports_thinking_toggle": spec.supports_thinking_toggle,
                     "supports_images": spec.supports_images,
                     "supports_video": spec.supports_video,
                     "supports_tools": spec.supports_tools,
@@ -97,6 +98,18 @@ def main() -> None:
         type=int,
         default=None,
         help="Maximum output tokens (500-100000 for alpie_seed; 1-16384 for alpie-32b)",
+    )
+    parser.add_argument(
+        "--enable-thinking",
+        action="store_true",
+        default=None,
+        help="Enable step-by-step thinking mode (alpie_seed only; defaults to non-thinking)",
+    )
+    parser.add_argument(
+        "--no-thinking",
+        action="store_false",
+        dest="enable_thinking",
+        help="Explicitly disable thinking mode (alpie_seed only)",
     )
     parser.add_argument(
         "--image",
@@ -183,6 +196,7 @@ def main() -> None:
                 max_tokens=args.max_tokens,
                 tools=tools,
                 tool_choice="auto",
+                enable_thinking=args.enable_thinking,
                 memory=args.memory,
                 session_id=args.session_id,
             )
@@ -211,6 +225,7 @@ def main() -> None:
                         max_tokens=args.max_tokens,
                         tools=tools,
                         stream=True,
+                        enable_thinking=args.enable_thinking,
                         memory=args.memory,
                         session_id=args.session_id,
                     )
@@ -224,6 +239,7 @@ def main() -> None:
                         messages=messages,
                         max_tokens=args.max_tokens,
                         tools=tools,
+                        enable_thinking=args.enable_thinking,
                         memory=args.memory,
                         session_id=args.session_id,
                     )
@@ -239,6 +255,7 @@ def main() -> None:
                 messages=messages,
                 max_tokens=args.max_tokens,
                 stream=True,
+                enable_thinking=args.enable_thinking,
                 memory=args.memory,
                 session_id=args.session_id,
             )
@@ -251,6 +268,7 @@ def main() -> None:
                 model=args.model,
                 messages=messages,
                 max_tokens=args.max_tokens,
+                enable_thinking=args.enable_thinking,
                 memory=args.memory,
                 session_id=args.session_id,
             )

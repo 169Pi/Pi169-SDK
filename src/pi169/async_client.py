@@ -330,6 +330,10 @@ class AsyncPi169Client:
 class AsyncChatCompletions:
     """
     Async handler for chat completion endpoints.
+
+    Supports standard and streaming responses with automatic session memory,
+    multimodal inputs (`alpie_seed`), tool calling (`alpie_seed`), and optional
+    thinking toggle (`alpie_seed`).
     """
 
     def __init__(self, client: AsyncPi169Client):
@@ -353,6 +357,7 @@ class AsyncChatCompletions:
         tools: Optional[List[Dict[str, Any]]] = None,
         tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
         parallel_tool_calls: Optional[bool] = None,
+        enable_thinking: Optional[bool] = None,
         memory: bool | None = None,
         session_id: str | None = None,
     ) -> Union[
@@ -364,6 +369,8 @@ class AsyncChatCompletions:
 
         Memory is enabled automatically per client session. Pass `memory=False`
         for stateless requests or `session_id="..."` to target a named session.
+        For `alpie_seed`, thinking is disabled by default; pass `enable_thinking=True`
+        to enable step-by-step `<think>` reasoning traces.
         """
         resolved_max_tokens = (
             max_tokens if max_tokens is not None else get_default_max_tokens(model)
@@ -391,12 +398,14 @@ class AsyncChatCompletions:
                     f"Invalid message type: {type(msg)}"
                 )
 
+        # Validate model constraints (max_tokens bounds, multimodal, tools, thinking toggle)
         validate_request_for_model(
             model=model,
             messages=chat_messages,
             max_tokens=resolved_max_tokens,
             tools=tools,
             tool_choice=tool_choice,
+            enable_thinking=enable_thinking,
         )
 
         original_chat_messages = list(chat_messages)
@@ -492,6 +501,7 @@ class AsyncChatCompletions:
             tools=tools,
             tool_choice=tool_choice,
             parallel_tool_calls=parallel_tool_calls,
+            enable_thinking=enable_thinking,
         )
 
         if stream:
@@ -799,6 +809,7 @@ class AsyncChatCompletions:
                                         user_message=current_message,
                                         assistant_content=assistant_content,
                                     )
+
                                 except Exception:
                                     if (
                                         self.client.memory_config.fail_mode

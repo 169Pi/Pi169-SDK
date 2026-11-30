@@ -19,6 +19,7 @@ class ModelSpec:
     max_max_tokens: int
     default_max_tokens: int
     is_pure_reasoning: bool = False
+    supports_thinking_toggle: bool = False
     supports_images: bool = False
     supports_video: bool = False
     supports_tools: bool = False
@@ -33,6 +34,7 @@ MODEL_REGISTRY: Dict[str, ModelSpec] = {
         max_max_tokens=16384,
         default_max_tokens=1000,
         is_pure_reasoning=True,
+        supports_thinking_toggle=False,
         supports_images=False,
         supports_video=False,
         supports_tools=False,
@@ -45,6 +47,7 @@ MODEL_REGISTRY: Dict[str, ModelSpec] = {
         max_max_tokens=100000,
         default_max_tokens=1024,
         is_pure_reasoning=False,
+        supports_thinking_toggle=True,
         supports_images=True,
         supports_video=True,
         supports_tools=True,
@@ -82,6 +85,7 @@ def validate_request_for_model(
     max_tokens: int,
     tools: Optional[List[Dict[str, Any]]] = None,
     tool_choice: Optional[Any] = None,
+    enable_thinking: Optional[bool] = None,
 ) -> None:
     """
     Validate request parameters against known model constraints before sending.
@@ -109,4 +113,10 @@ def validate_request_for_model(
         raise UnsupportedParamsError(
             f"Model '{model}' is a pure reasoning model and does not support tool calling. "
             f"Use 'alpie_seed' for tool calling."
+        )
+
+    if not spec.supports_thinking_toggle and enable_thinking is not None:
+        raise UnsupportedParamsError(
+            f"Model '{model}' does not support toggling 'enable_thinking'. "
+            f"Use 'alpie_seed' for optional thinking mode (defaults to non-thinking)."
         )

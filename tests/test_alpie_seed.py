@@ -21,11 +21,18 @@ def test_model_registry_specs():
     seed = get_model_spec("alpie_seed")
     assert seed is not None
     assert seed.is_pure_reasoning is False
+    assert seed.supports_thinking_toggle is True
     assert seed.supports_images is True
     assert seed.supports_video is True
     assert seed.supports_tools is True
     assert seed.min_max_tokens == 500
     assert seed.max_max_tokens == 100000
+
+    core = get_model_spec("alpie-32b")
+    assert core is not None
+    assert core.is_pure_reasoning is True
+    assert core.supports_thinking_toggle is False
+
     assert get_model_spec("unknown-custom-model") is None
 
 
@@ -82,6 +89,65 @@ def test_alpie_core_rejects_tools():
             messages=[{"role": "user", "content": "Run ping"}],
             tools=tools,
         )
+
+
+def test_alpie_core_rejects_enable_thinking_toggle():
+    client = Pi169Client(api_key="test-key", memory=False)
+    with pytest.raises(UnsupportedParamsError, match="does not support toggling 'enable_thinking'"):
+        client.chat.completions.create(
+            model="alpie-32b",
+            messages=[{"role": "user", "content": "Solve 2 + 2"}],
+            enable_thinking=True,
+        )
+
+
+def test_alpie_seed_thinking_mode_payload_serialization():
+    client = Pi169Client(api_key="test-key", memory=False)
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "id": "cmpl-think-1",
+        "model": "alpie_seed",
+        "created": 1730000000,
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "85ms remaining."},
+            }
+        ],
+    }
+
+    with patch("httpx.Client.post", return_value=mock_response) as mock_post:
+        # 1. Default omits enable_thinking (non-thinking mode by default)
+        client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": "Hello"}],
+        )
+        default_payload = mock_post.call_args.kwargs["json"]
+        assert "enable_thinking" not in default_payload
+        assert "chat_template_kwargs" not in default_payload
+
+        # 2. Explicit enable_thinking=True sends both top-level and chat_template_kwargs
+        client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": "Calculate budget"}],
+            enable_thinking=True,
+        )
+        thinking_payload = mock_post.call_args.kwargs["json"]
+        assert thinking_payload["enable_thinking"] is True
+        assert thinking_payload["chat_template_kwargs"] == {"enable_thinking": True}
+
+        # 3. Explicit enable_thinking=False sends False
+        client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": "Quick reply"}],
+            enable_thinking=False,
+        )
+        no_thinking_payload = mock_post.call_args.kwargs["json"]
+        assert no_thinking_payload["enable_thinking"] is False
+        assert no_thinking_payload["chat_template_kwargs"] == {"enable_thinking": False}
 
 
 def test_tool_call_response_parsing_and_roundtrip():
@@ -226,7 +292,7 @@ def test_sync_client_sends_tools_and_default_max_tokens():
         assert res.choices[0].message.tool_calls[0].function.name == "get_weather"
 
 
-def test_async_client_tool_calling():
+def test_async_client_tool_calling_and_thinking_mode():
     async def _run():
         async with AsyncPi169Client(api_key="test-key", memory=False) as client:
             tools = [{"type": "function", "function": {"name": "ping", "parameters": {}}}]
@@ -261,8 +327,12 @@ def test_async_client_tool_calling():
                     model="alpie_seed",
                     messages=[{"role": "user", "content": "Ping"}],
                     tools=tools,
+                    enable_thinking=True,
                 )
-                assert mock_post.call_args.kwargs["json"]["max_tokens"] == 1024
+                sent = mock_post.call_args.kwargs["json"]
+                assert sent["max_tokens"] == 1024
+                assert sent["enable_thinking"] is True
+                assert sent["chat_template_kwargs"] == {"enable_thinking": True}
                 assert res.choices[0].message.tool_calls[0].id == "call_async_1"
 
     asyncio.run(_run())
@@ -290,7 +360,7 @@ def test_strip_reasoning_tokens():
     assert _strip_reasoning_tokens(plain) == "Direct answer without reasoning tags."
 
 
-def test_automatic_session_memory_uses_client_session_id():
+def test_automatic_session_memory_strips_thinking_traces():
     client = Pi169Client(api_key="test-key", session_id="auto-sess-1")
     mock_manager = MagicMock()
     mock_session = MagicMock()
@@ -318,6 +388,7 @@ def test_automatic_session_memory_uses_client_session_id():
             client.chat.completions.create(
                 model="alpie_seed",
                 messages=[{"role": "user", "content": "Remember Patna"}],
+                enable_thinking=True,
             )
 
     mock_manager.build_context.assert_called_once()

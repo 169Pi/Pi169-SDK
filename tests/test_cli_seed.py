@@ -11,7 +11,7 @@ from pi169.alpie_types import (
 from pi169.cli import main
 
 
-def test_cli_multimodal_image_uses_auto_memory_by_default(tmp_path, monkeypatch, capsys):
+def test_cli_multimodal_image_uses_auto_memory_and_default_non_thinking(tmp_path, monkeypatch, capsys):
     img = tmp_path / "bench.png"
     img.write_bytes(b"fake-png")
 
@@ -51,6 +51,7 @@ def test_cli_multimodal_image_uses_auto_memory_by_default(tmp_path, monkeypatch,
 
         call_kwargs = mock_client.chat.completions.create.call_args.kwargs
         assert call_kwargs["model"] == "alpie_seed"
+        assert call_kwargs["enable_thinking"] is None
         assert call_kwargs["memory"] is True
         assert call_kwargs["session_id"] == "cli-default"
         assert isinstance(call_kwargs["messages"][0]["content"], list)
@@ -60,6 +61,49 @@ def test_cli_multimodal_image_uses_auto_memory_by_default(tmp_path, monkeypatch,
 
     captured = capsys.readouterr()
     assert "Chart summary output" in captured.out
+
+
+def test_cli_enable_and_no_thinking_flags(monkeypatch, capsys):
+    monkeypatch.setenv("ALPIE_API_KEY", "test-key")
+
+    fake_response = ChatCompletionResponse(
+        id="cmpl-cli-think",
+        model="alpie_seed",
+        created=1730000000,
+        choices=[
+            ChatCompletionChoice(
+                index=0,
+                message=ChatMessage(role="assistant", content="Thinking output"),
+                finish_reason="stop",
+            )
+        ],
+    )
+
+    with patch("pi169.cli.Pi169Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client.chat.completions.create.return_value = fake_response
+        mock_client_cls.return_value = mock_client
+
+        # --enable-thinking passes True
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["pi169", "Reason carefully", "--model", "alpie_seed", "--enable-thinking"],
+        )
+        main()
+        assert mock_client.chat.completions.create.call_args.kwargs["enable_thinking"] is True
+
+        # --no-thinking passes False
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["pi169", "Fast reply", "--model", "alpie_seed", "--no-thinking"],
+        )
+        main()
+        assert mock_client.chat.completions.create.call_args.kwargs["enable_thinking"] is False
+
+    captured = capsys.readouterr()
+    assert "Thinking output" in captured.out
 
 
 def test_cli_no_memory_flag_disables_memory(monkeypatch, capsys):
