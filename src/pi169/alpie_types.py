@@ -59,11 +59,12 @@ class ChatMessage:
     Represents a single message in a chat conversation.
 
     Supports plain text strings, multimodal content block lists (text + image_url),
-    assistant tool_calls, and tool response messages (`role="tool"`).
+    reasoning traces (`reasoning`), assistant tool_calls, and tool response messages.
     """
 
     role: str
     content: Optional[Union[str, List[Dict[str, Any]]]] = None
+    reasoning: Optional[str] = None
     tool_calls: Optional[List[ToolCall]] = None
     tool_call_id: Optional[str] = None
     name: Optional[str] = None
@@ -91,6 +92,7 @@ class ChatMessage:
         return cls(
             role=data["role"],
             content=data.get("content"),
+            reasoning=data.get("reasoning") or data.get("reasoning_content"),
             tool_calls=parsed_tool_calls,
             tool_call_id=data.get("tool_call_id"),
             name=data.get("name"),
@@ -160,6 +162,7 @@ class UsageStats:
 
 Usage = UsageStats
 
+
 @dataclass
 class ChatCompletionChoice:
     """Single completion choice in a non-streaming response."""
@@ -211,6 +214,7 @@ class StreamChunk:
     created: int
     choices: List[Dict[str, Any]]
     delta_content: str = ""
+    delta_reasoning: str = ""
     delta_tool_calls: List[Dict[str, Any]] = field(default_factory=list)
     finish_reason: Optional[str] = None
 
@@ -218,6 +222,7 @@ class StreamChunk:
     def from_dict(cls, data: Dict[str, Any]) -> "StreamChunk":
         choices = data.get("choices", [])
         delta_content = ""
+        delta_reasoning = ""
         delta_tool_calls: List[Dict[str, Any]] = []
         finish_reason = None
 
@@ -225,6 +230,9 @@ class StreamChunk:
             first = choices[0]
             delta = first.get("delta") or {}
             delta_content = delta.get("content") or ""
+            delta_reasoning = (
+                delta.get("reasoning") or delta.get("reasoning_content") or ""
+            )
             delta_tool_calls = delta.get("tool_calls") or []
             finish_reason = first.get("finish_reason")
 
@@ -234,6 +242,7 @@ class StreamChunk:
             created=data.get("created", 0),
             choices=choices,
             delta_content=delta_content,
+            delta_reasoning=delta_reasoning,
             delta_tool_calls=delta_tool_calls,
             finish_reason=finish_reason,
         )
@@ -245,8 +254,8 @@ __all__ = [
     "ChatMessage",
     "ChatCompletionRequest",
     "UsageStats",
+    "Usage",
     "ChatCompletionChoice",
     "ChatCompletionResponse",
     "StreamChunk",
-    "Usage"
 ]

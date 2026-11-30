@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from pi169 import Pi169Client, build_multimodal_content
+from pi169.alpie_types import ChatMessage
 from pi169.model_registry import MODEL_REGISTRY
 
 DEFAULT_TEST_TOOLS: List[Dict[str, Any]] = [
@@ -82,6 +83,27 @@ def _execute_demo_tool(name: str, raw_arguments: str) -> str:
         return json.dumps({"error": f"Unknown model '{model_id}'"})
 
     return json.dumps({"status": "executed", "tool": name, "arguments": args})
+
+
+def _print_message_with_reasoning(message: ChatMessage) -> None:
+    """Print thinking trace first (if present), followed by the final answer."""
+    if message.reasoning:
+        reasoning_text = message.reasoning.strip()
+        if not reasoning_text.startswith("<think>"):
+            reasoning_text = f"<think>\n{reasoning_text}\n</think>"
+        print(reasoning_text)
+    if message.content:
+        print(message.content)
+
+
+def _print_stream(stream: Any) -> None:
+    """Stream reasoning tokens first, then final content tokens."""
+    for chunk in stream:
+        if getattr(chunk, "delta_reasoning", ""):
+            print(chunk.delta_reasoning, end="", flush=True)
+        if chunk.delta_content:
+            print(chunk.delta_content, end="", flush=True)
+    print()
 
 
 def main() -> None:
@@ -203,6 +225,10 @@ def main() -> None:
 
             assistant_msg = first_response.choices[0].message
             if assistant_msg.tool_calls:
+                if assistant_msg.reasoning:
+                    _print_message_with_reasoning(
+                        ChatMessage(role="assistant", reasoning=assistant_msg.reasoning)
+                    )
                 print(f"[Tool Calls Triggered]: {len(assistant_msg.tool_calls)}")
                 messages.append(assistant_msg.to_dict())
 
@@ -229,10 +255,7 @@ def main() -> None:
                         memory=args.memory,
                         session_id=args.session_id,
                     )
-                    for chunk in stream:
-                        if chunk.delta_content:
-                            print(chunk.delta_content, end="", flush=True)
-                    print()
+                    _print_stream(stream)
                 else:
                     final_response = client.chat.completions.create(
                         model=args.model,
@@ -243,9 +266,9 @@ def main() -> None:
                         memory=args.memory,
                         session_id=args.session_id,
                     )
-                    print(final_response.choices[0].message.content)
+                    _print_message_with_reasoning(final_response.choices[0].message)
             else:
-                print(assistant_msg.content or "")
+                _print_message_with_reasoning(assistant_msg)
             return
 
         # Standard or multimodal completion
@@ -259,10 +282,7 @@ def main() -> None:
                 memory=args.memory,
                 session_id=args.session_id,
             )
-            for chunk in stream:
-                if chunk.delta_content:
-                    print(chunk.delta_content, end="", flush=True)
-            print()
+            _print_stream(stream)
         else:
             response = client.chat.completions.create(
                 model=args.model,
@@ -272,7 +292,7 @@ def main() -> None:
                 memory=args.memory,
                 session_id=args.session_id,
             )
-            print(response.choices[0].message.content)
+            _print_message_with_reasoning(response.choices[0].message)
     finally:
         client.close()
 

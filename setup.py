@@ -1,11 +1,11 @@
-from setuptools import setup, find_packages
+﻿from setuptools import setup, find_packages
 
 with open("README.md", "r", encoding="utf-8") as f:
     long_description = f.read()
 
 setup(
     name="pi169",   # package name based on folder src/pi169
-    version="0.2.0",
+    version="0.2.2",
     author="169PI",
     author_email="support@169pi.com",
     description="Production-ready Python SDK for Alpie-Core, a 4-bit quantized 32B reasoning model achieving state-of-the-art efficiency and performance",
