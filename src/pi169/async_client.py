@@ -81,36 +81,16 @@ class AsyncPi169Client:
     Asynchronous client for interacting with the 169Pi API.
 
     Supports both `alpie-32b` (Alpie Core) and `alpie_seed` (Alpie Seed multimodal
-    + tool calling).
+    + tool calling), with automatic session-isolated local memory.
 
     Args:
         api_key: Your 169Pi API key.
         base_url: Base URL for the API.
         timeout: Request timeout in seconds.
         max_retries: Number of retries. Reserved for future retry logic.
+        memory: Enable automatic session memory by default (True).
+        session_id: Optional session identifier (auto-generated per client if omitted).
         memory_config: Optional local memory configuration.
-
-    Memory is opt-in per request:
-
-        memory=True,
-        session_id="session-123",
-
-    Example:
-
-        async with AsyncPi169Client(api_key="your_api_key") as client:
-            response = await client.chat.completions.create(
-                model="alpie_seed",
-                messages=[
-                    {
-                        "role": "user",
-                        "content": "My name is Alice.",
-                    }
-                ],
-                memory=True,
-                session_id="session-123",
-            )
-
-            print(response.choices[0].message.content)
     """
 
     def __init__(
@@ -119,6 +99,8 @@ class AsyncPi169Client:
         base_url: str = "https://api.169pi.com/v1",
         timeout: float = 60.0,
         max_retries: int = 2,
+        memory: bool = True,
+        session_id: str | None = None,
         memory_config: MemoryConfig | None = None,
     ):
         if not api_key:
@@ -128,16 +110,12 @@ class AsyncPi169Client:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
+        self.memory = memory
+        self.session_id = session_id or f"session-{uuid4().hex[:12]}"
 
         self.memory_config = memory_config or MemoryConfig()
-
-        # Memory is initialized lazily.
-        #
-        # This prevents loading SentenceTransformer / FAISS for
-        # normal requests where memory=False.
         self._memory_manager: MemoryManager | None = None
 
-        # Reuse one AsyncClient for connection pooling.
         self._http_client = httpx.AsyncClient(
             timeout=self.timeout
         )
@@ -164,7 +142,6 @@ class AsyncPi169Client:
         response: httpx.Response,
     ) -> None:
         """Handle error responses from the API."""
-
         try:
             error_data = response.json()
         except Exception:
@@ -185,12 +162,7 @@ class AsyncPi169Client:
                 or response.text
                 or "Unknown error"
             )
-
-            error_type = error_info.get(
-                "type",
-                "unknown",
-            )
-
+            error_type = error_info.get("type", "unknown")
         else:
             message = (
                 str(error_info)
@@ -199,112 +171,69 @@ class AsyncPi169Client:
                 or response.text
                 or "Unknown error"
             )
-
             error_type = "unknown"
 
         status_code = response.status_code
 
         if status_code == 401:
-            if message.lower() in [
-                "error",
-                "unauthorized",
-                "",
-            ]:
+            if message.lower() in ["error", "unauthorized", ""]:
                 message = (
                     "Invalid API key. Please check your API key "
                     "and try again."
                 )
-
-            raise AuthError(
-                message,
-                status_code,
-                error_data,
-            )
+            raise AuthError(message, status_code, error_data)
 
         if status_code == 400:
             if error_type == "content_policy_violation":
                 raise ContentPolicyViolationError(
-                    message,
-                    status_code,
-                    error_data,
+                    message, status_code, error_data
                 )
-
             elif error_type == "context_window_exceeded":
                 raise ContextWindowExceededError(
-                    message,
-                    status_code,
-                    error_data,
+                    message, status_code, error_data
                 )
-
             elif error_type == "unsupported_params":
                 raise UnsupportedParamsError(
-                    message,
-                    status_code,
-                    error_data,
+                    message, status_code, error_data
                 )
-
             else:
-                raise APIError(
-                    message,
-                    status_code,
-                    error_data,
-                )
+                raise APIError(message, status_code, error_data)
 
         if status_code == 402:
             if error_type == "limit_exceeded":
                 raise LimitExceededError(
-                    message,
-                    status_code,
-                    error_data,
+                    message, status_code, error_data
                 )
-
             elif error_type == "key_not_active":
                 raise KeyNotActive(
-                    message,
-                    status_code,
-                    error_data,
+                    message, status_code, error_data
                 )
-
             else:
-                raise APIError(
-                    message,
-                    status_code,
-                    error_data,
-                )
+                raise APIError(message, status_code, error_data)
 
         if status_code == 403:
             raise ContentPolicyViolationError(
-                message,
-                status_code,
-                error_data,
+                message, status_code, error_data
             )
 
         if status_code == 404:
             raise ModelNotFoundError(
-                message,
-                status_code,
-                error_data,
+                message, status_code, error_data
             )
 
         if status_code == 429:
             raise RateLimitError(
-                message,
-                status_code,
-                error_data,
+                message, status_code, error_data
             )
 
         if status_code == 503:
             raise EngineOverloadedError(
-                message,
-                status_code,
-                error_data,
+                message, status_code, error_data
             )
 
         if status_code == 504:
             raise Pi169TimeoutError(
-                message,
-                status_code,
-                error_data,
+                message, status_code, error_data
             )
 
         if 500 <= status_code <= 599:
@@ -327,10 +256,7 @@ class AsyncPi169Client:
     def _get_memory_manager(self) -> MemoryManager:
         """
         Lazily initialize the local memory subsystem.
-
-        This intentionally mirrors Pi169Client._get_memory_manager().
         """
-
         if self._memory_manager is not None:
             return self._memory_manager
 
@@ -361,13 +287,11 @@ class AsyncPi169Client:
 
         try:
             manager.initialize()
-
         except Exception:
             try:
                 manager.close()
             except Exception:
                 pass
-
             raise
 
         self._memory_manager = manager
@@ -382,7 +306,6 @@ class AsyncPi169Client:
         """
         Close the async HTTP client and local memory subsystem.
         """
-
         if self._memory_manager is not None:
             try:
                 self._memory_manager.close()
@@ -407,16 +330,6 @@ class AsyncPi169Client:
 class AsyncChatCompletions:
     """
     Async handler for chat completion endpoints.
-
-    Supports:
-        - normal completions
-        - streaming completions
-        - multimodal inputs (`alpie_seed`)
-        - tool calling (`alpie_seed`)
-        - optional local memory
-        - session-based retrieval
-        - session isolation
-        - silent/strict memory failure modes
     """
 
     def __init__(self, client: AsyncPi169Client):
@@ -440,7 +353,7 @@ class AsyncChatCompletions:
         tools: Optional[List[Dict[str, Any]]] = None,
         tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
         parallel_tool_calls: Optional[bool] = None,
-        memory: bool = False,
+        memory: bool | None = None,
         session_id: str | None = None,
     ) -> Union[
         ChatCompletionResponse,
@@ -449,28 +362,18 @@ class AsyncChatCompletions:
         """
         Create an asynchronous model response.
 
-        Memory is opt-in:
-
-            memory=True,
-            session_id="session-123"
-
-        When memory=False, behavior remains equivalent to the
-        normal async client.
+        Memory is enabled automatically per client session. Pass `memory=False`
+        for stateless requests or `session_id="..."` to target a named session.
         """
         resolved_max_tokens = (
             max_tokens if max_tokens is not None else get_default_max_tokens(model)
         )
-
-        # --------------------------------------------------------------
-        # Convert messages
-        # --------------------------------------------------------------
 
         chat_messages: list[ChatMessage] = []
 
         for msg in messages:
             if isinstance(msg, ChatMessage):
                 chat_messages.append(msg)
-
             elif isinstance(msg, dict):
                 if "role" not in msg:
                     raise APIError(
@@ -483,13 +386,11 @@ class AsyncChatCompletions:
                 chat_messages.append(
                     ChatMessage.from_dict(msg)
                 )
-
             else:
                 raise APIError(
                     f"Invalid message type: {type(msg)}"
                 )
 
-        # Validate model constraints (max_tokens bounds, multimodal support, tool calling support)
         validate_request_for_model(
             model=model,
             messages=chat_messages,
@@ -498,61 +399,36 @@ class AsyncChatCompletions:
             tool_choice=tool_choice,
         )
 
-        # Preserve original caller messages.
-        #
-        # Important for fail_mode="silent":
-        # if memory fails, we send exactly what the caller supplied.
         original_chat_messages = list(chat_messages)
-
-        # --------------------------------------------------------------
-        # Memory State
-        # --------------------------------------------------------------
 
         memory_manager: MemoryManager | None = None
         memory_session_id: str | None = None
         current_memory_message: Message | None = None
 
-        # --------------------------------------------------------------
-        # Memory-enabled Context Preparation
-        # --------------------------------------------------------------
+        use_memory = (
+            memory
+            if memory is not None
+            else (True if session_id is not None else self.client.memory)
+        )
+        active_session_id = session_id or self.client.session_id
 
-        if memory:
-            if not session_id:
-                raise ValueError(
-                    "session_id is required when memory=True."
-                )
-
+        if use_memory:
             try:
                 memory_manager = (
                     self.client._get_memory_manager()
                 )
 
                 memory_manager.get_or_create_session(
-                    session_id
+                    active_session_id
                 )
-
-                # --------------------------------------------------
-                # 1. Prepare current user message.
-                #
-                # Do NOT persist it yet.
-                # Persistence happens only after successful API
-                # completion.
-                # --------------------------------------------------
 
                 current_memory_message = (
                     self._prepare_current_user_message(
                         manager=memory_manager,
-                        session_id=session_id,
+                        session_id=active_session_id,
                         messages=chat_messages,
                     )
                 )
-
-                # --------------------------------------------------
-                # 2. Preserve original caller system messages.
-                #
-                # Retrieved memory must not replace the caller's
-                # system instructions.
-                # --------------------------------------------------
 
                 system_messages = [
                     msg
@@ -560,12 +436,8 @@ class AsyncChatCompletions:
                     if msg.role == "system"
                 ]
 
-                # --------------------------------------------------
-                # 3. Build memory + recent conversation context.
-                # --------------------------------------------------
-
                 context = memory_manager.build_context(
-                    session_id=session_id,
+                    session_id=active_session_id,
                     current_message=current_memory_message,
                 )
 
@@ -577,7 +449,6 @@ class AsyncChatCompletions:
                     for msg in context
                 ]
 
-                # Preserve multimodal attachments on the latest user turn if present
                 latest_user = next(
                     (m for m in reversed(original_chat_messages) if m.role == "user"),
                     None,
@@ -590,16 +461,12 @@ class AsyncChatCompletions:
                 ):
                     context_messages[-1].content = latest_user.content
 
-                # --------------------------------------------------
-                # 4. Combine system instructions with memory context.
-                # --------------------------------------------------
-
                 chat_messages = (
                     system_messages
                     + context_messages
                 )
 
-                memory_session_id = session_id
+                memory_session_id = active_session_id
 
             except Exception:
                 if (
@@ -608,21 +475,10 @@ class AsyncChatCompletions:
                 ):
                     raise
 
-                # --------------------------------------------------
-                # Silent mode:
-                # memory must never break normal chat.
-                # --------------------------------------------------
-
                 memory_manager = None
                 memory_session_id = None
                 current_memory_message = None
-
-                # Restore exact caller input.
                 chat_messages = original_chat_messages
-
-        # --------------------------------------------------------------
-        # Build API Request
-        # --------------------------------------------------------------
 
         request = ChatCompletionRequest(
             model=model,
@@ -637,10 +493,6 @@ class AsyncChatCompletions:
             tool_choice=tool_choice,
             parallel_tool_calls=parallel_tool_calls,
         )
-
-        # --------------------------------------------------------------
-        # Dispatch
-        # --------------------------------------------------------------
 
         if stream:
             return self._create_streaming(
@@ -668,15 +520,6 @@ class AsyncChatCompletions:
         session_id: str,
         messages: list[ChatMessage],
     ) -> Message | None:
-        """
-        Prepare only the newest user message.
-
-        This prevents duplicating caller-supplied conversation history.
-
-        The message is NOT persisted here.
-        Persistence happens after a successful API response.
-        """
-
         current_user: ChatMessage | None = None
 
         for msg in reversed(messages):
@@ -717,13 +560,6 @@ class AsyncChatCompletions:
         user_message: Message | None,
         assistant_content: Optional[str],
     ) -> None:
-        """
-        Persist the completed user + assistant turn and
-        create one semantic conversation memory.
-
-        This mirrors the synchronous client.
-        """
-
         if not assistant_content:
             return
 
@@ -737,22 +573,11 @@ class AsyncChatCompletions:
 
         now = datetime.now(timezone.utc)
 
-        # --------------------------------------------------------------
-        # 1. Save user message
-        # --------------------------------------------------------------
-
         if user_message is not None:
             manager.save_message(user_message)
-
-            # Re-fetch session so message_count reflects the
-            # newly persisted user message.
             session = manager.get_or_create_session(
                 session_id
             )
-
-        # --------------------------------------------------------------
-        # 2. Save assistant message
-        # --------------------------------------------------------------
 
         turn_id = (
             user_message.turn_id
@@ -775,10 +600,6 @@ class AsyncChatCompletions:
         manager.save_message(
             assistant_message
         )
-
-        # --------------------------------------------------------------
-        # 3. Save combined semantic conversation memory
-        # --------------------------------------------------------------
 
         if user_message is not None:
             memory_content = (
@@ -809,13 +630,6 @@ class AsyncChatCompletions:
         session_id: str | None = None,
         current_message: Message | None = None,
     ) -> ChatCompletionResponse:
-        """
-        Execute a normal async request.
-
-        Memory persistence happens only after the API successfully
-        returns a completion.
-        """
-
         url = (
             f"{self.client.base_url}"
             "/chat/completions"
@@ -845,10 +659,6 @@ class AsyncChatCompletions:
                 data
             )
 
-            # ----------------------------------------------------------
-            # Persist ONLY after successful API response.
-            # ----------------------------------------------------------
-
             if (
                 memory_manager is not None
                 and session_id is not None
@@ -865,7 +675,6 @@ class AsyncChatCompletions:
                         user_message=current_message,
                         assistant_content=assistant_content,
                     )
-
                 except Exception:
                     if (
                         self.client.memory_config.fail_mode
@@ -917,19 +726,6 @@ class AsyncChatCompletions:
         session_id: str | None = None,
         current_message: Message | None = None,
     ) -> AsyncIterator[StreamChunk]:
-        """
-        Execute a streaming request.
-
-        Important memory behavior:
-
-        1. Memory is retrieved before the stream begins.
-        2. Chunks are yielded immediately.
-        3. Assistant content is accumulated.
-        4. The completed turn is persisted only after [DONE].
-        5. An interrupted/incomplete stream is NOT persisted as
-           a completed assistant turn.
-        """
-
         return self._stream_generator(
             request,
             memory_manager=memory_manager,
@@ -945,10 +741,6 @@ class AsyncChatCompletions:
         session_id: str | None = None,
         current_message: Message | None = None,
     ) -> AsyncIterator[StreamChunk]:
-        """
-        Internal async SSE generator.
-        """
-
         url = (
             f"{self.client.base_url}"
             "/chat/completions"
@@ -988,10 +780,6 @@ class AsyncChatCompletions:
                     ):
                         part = part.strip()
 
-                        # --------------------------------------------------
-                        # Successful stream completion
-                        # --------------------------------------------------
-
                         if part == "data: [DONE]":
 
                             if (
@@ -1011,7 +799,6 @@ class AsyncChatCompletions:
                                         user_message=current_message,
                                         assistant_content=assistant_content,
                                     )
-
                                 except Exception:
                                     if (
                                         self.client.memory_config.fail_mode
@@ -1030,10 +817,6 @@ class AsyncChatCompletions:
                             data_json = json.loads(
                                 part[6:]
                             )
-
-                            # --------------------------------------------------
-                            # Server-side streaming error
-                            # --------------------------------------------------
 
                             if "error" in data_json:
                                 message = (
@@ -1054,10 +837,6 @@ class AsyncChatCompletions:
                                 )
                             )
 
-                            # --------------------------------------------------
-                            # Accumulate assistant content
-                            # --------------------------------------------------
-
                             if (
                                 stream_chunk.delta_content
                             ):
@@ -1065,14 +844,9 @@ class AsyncChatCompletions:
                                     stream_chunk.delta_content
                                 )
 
-                            # --------------------------------------------------
-                            # Yield immediately
-                            # --------------------------------------------------
-
                             yield stream_chunk
 
                         except json.JSONDecodeError:
-                            # Ignore malformed/incomplete SSE fragments.
                             continue
 
         except httpx.TimeoutException as exc:

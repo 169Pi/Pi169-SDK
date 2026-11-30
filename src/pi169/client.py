@@ -81,19 +81,16 @@ class Pi169Client:
     Synchronous client for interacting with the 169Pi API.
 
     Supports both `alpie-32b` (Alpie Core) and `alpie_seed` (Alpie Seed multimodal
-    + tool calling).
+    + tool calling), with automatic session-isolated local memory.
 
     Args:
         api_key: Your 169pi API key.
         base_url: Base URL for the API.
         timeout: Request timeout in seconds.
         max_retries: Number of times to retry failed requests.
+        memory: Enable automatic session memory by default (True).
+        session_id: Optional session identifier (auto-generated per client if omitted).
         memory_config: Optional local memory configuration.
-
-    Memory is opt-in per request by passing:
-
-        memory=True,
-        session_id="session-123",
     """
 
     def __init__(
@@ -102,6 +99,8 @@ class Pi169Client:
         base_url: str = "https://api.169pi.com/v1",
         timeout: float = 60.0,
         max_retries: int = 2,
+        memory: bool = True,
+        session_id: str | None = None,
         memory_config: MemoryConfig | None = None,
     ):
         if not api_key:
@@ -111,13 +110,11 @@ class Pi169Client:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
+        self.memory = memory
+        self.session_id = session_id or f"session-{uuid4().hex[:12]}"
 
         self.memory_config = memory_config or MemoryConfig()
-
-        # Memory is initialized lazily.
-        # This prevents loading SentenceTransformer for normal non-memory requests.
         self._memory_manager: MemoryManager | None = None
-
         self.chat = ChatCompletions(self)
 
     def _get_headers(self, stream: bool = False) -> dict:
@@ -300,7 +297,7 @@ class ChatCompletions:
     """
     Handler for chat completion endpoints.
 
-    Supports standard and streaming responses with optional local memory orchestration,
+    Supports standard and streaming responses with automatic session memory,
     multimodal inputs (`alpie_seed`), and tool calling (`alpie_seed`).
     """
 
@@ -321,18 +318,14 @@ class ChatCompletions:
         tools: Optional[List[Dict[str, Any]]] = None,
         tool_choice: Optional[Union[str, Dict[str, Any]]] = None,
         parallel_tool_calls: Optional[bool] = None,
-        memory: bool = False,
+        memory: bool | None = None,
         session_id: str | None = None,
     ) -> Union[ChatCompletionResponse, Iterator[StreamChunk]]:
         """
         Create a model response.
 
-        Memory is opt-in:
-
-            memory=True,
-            session_id="session-123"
-
-        When memory is disabled, request behavior remains unchanged.
+        Memory is enabled automatically per client session. Pass `memory=False`
+        for stateless requests or `session_id="..."` to target a named session.
         """
         resolved_max_tokens = (
             max_tokens if max_tokens is not None else get_default_max_tokens(model)
@@ -374,24 +367,26 @@ class ChatCompletions:
         memory_session_id: str | None = None
         current_memory_message: Message | None = None
 
-        if memory:
-            if not session_id:
-                raise ValueError(
-                    "session_id is required when memory=True."
-                )
+        use_memory = (
+            memory
+            if memory is not None
+            else (True if session_id is not None else self.client.memory)
+        )
+        active_session_id = session_id or self.client.session_id
 
+        if use_memory:
             try:
                 memory_manager = self.client._get_memory_manager()
 
                 memory_manager.get_or_create_session(
-                    session_id
+                    active_session_id
                 )
 
                 # 1. Prepare current user message model (do not save yet)
                 current_memory_message = (
                     self._prepare_current_user_message(
                         manager=memory_manager,
-                        session_id=session_id,
+                        session_id=active_session_id,
                         messages=chat_messages,
                     )
                 )
@@ -403,7 +398,7 @@ class ChatCompletions:
 
                 # 3. Retrieve memories and build context from session history
                 context = memory_manager.build_context(
-                    session_id=session_id,
+                    session_id=active_session_id,
                     current_message=current_memory_message,
                 )
 
@@ -430,7 +425,7 @@ class ChatCompletions:
 
                 # Combine caller system instructions with retrieved memory context
                 chat_messages = system_messages + context_messages
-                memory_session_id = session_id
+                memory_session_id = active_session_id
 
             except Exception:
                 if self.client.memory_config.fail_mode == "strict":
@@ -486,10 +481,6 @@ class ChatCompletions:
     ) -> Message | None:
         """
         Prepare only the newest user message model.
-
-        Prevents message duplication when callers pass full message history.
-        Note: The message is NOT persisted to DB here; persistence occurs
-        post-API completion.
         """
         current_user: ChatMessage | None = None
 
@@ -541,10 +532,8 @@ class ChatCompletions:
         session = manager.get_or_create_session(session_id)
         now = datetime.now(timezone.utc)
 
-        # 1. Save user message first if available
         if user_message is not None:
             manager.save_message(user_message)
-            # Re-fetch session to reflect incremented sequence number for assistant message
             session = manager.get_or_create_session(session_id)
 
         turn_id = (
@@ -553,7 +542,6 @@ class ChatCompletions:
             else str(uuid4())
         )
 
-        # 2. Save assistant message
         assistant_message = Message(
             id=str(uuid4()),
             session_id=session_id,
@@ -568,7 +556,6 @@ class ChatCompletions:
 
         manager.save_message(assistant_message)
 
-        # 3. Save combined semantic conversation memory
         if user_message is not None:
             memory_content = (
                 f"User: {user_message.content}\n"
@@ -618,7 +605,6 @@ class ChatCompletions:
                 data = response.json()
                 result = ChatCompletionResponse.from_dict(data)
 
-            # Persist user + assistant messages only after successful API call
             if (
                 memory_manager is not None
                 and session_id is not None
@@ -708,7 +694,6 @@ class ChatCompletions:
                             part = part.strip()
 
                             if part == "data: [DONE]":
-                                # Stream successful completion. Persist completed turn now.
                                 if (
                                     memory_manager is not None
                                     and session_id is not None

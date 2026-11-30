@@ -28,8 +28,19 @@ from pi169.cli import main
 
 def test_alpie_alias_points_to_pi169_client():
     assert Alpie is Pi169Client
-    client = Alpie(api_key="test-key")
+    client = Alpie(api_key="test-key", memory=False)
     assert client.base_url == "https://api.169pi.com/v1"
+
+
+def test_client_defaults_to_automatic_session_memory():
+    client = Pi169Client(api_key="test-key")
+    assert client.memory is True
+    assert client.session_id.startswith("session-")
+    assert len(client.session_id) == len("session-") + 12
+
+    custom_client = Pi169Client(api_key="test-key", memory=False, session_id="custom-1")
+    assert custom_client.memory is False
+    assert custom_client.session_id == "custom-1"
 
 
 def test_missing_api_key_raises_auth_error():
@@ -48,7 +59,7 @@ def test_alpie_core_pure_reasoning_spec_and_tool_choice_rejection():
     assert spec.supports_video is False
     assert spec.supports_tools is False
 
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     with pytest.raises(UnsupportedParamsError, match="does not support tool calling"):
         client.chat.completions.create(
             model="alpie-32b",
@@ -58,7 +69,7 @@ def test_alpie_core_pure_reasoning_spec_and_tool_choice_rejection():
 
 
 def test_alpie_core_allows_small_max_tokens_down_to_1():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
 
     mock_response = MagicMock()
     mock_response.status_code = 200
@@ -86,7 +97,7 @@ def test_alpie_core_allows_small_max_tokens_down_to_1():
 
 
 def test_alpie_core_rejects_max_tokens_above_16384():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     with pytest.raises(UnsupportedParamsError, match="between 1 and 16384"):
         client.chat.completions.create(
             model="alpie-32b",
@@ -96,7 +107,7 @@ def test_alpie_core_rejects_max_tokens_above_16384():
 
 
 def test_alpie_core_rejects_zero_or_negative_max_tokens():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     with pytest.raises(UnsupportedParamsError, match="between 1 and 16384"):
         client.chat.completions.create(
             model="alpie-32b",
@@ -106,7 +117,7 @@ def test_alpie_core_rejects_zero_or_negative_max_tokens():
 
 
 def test_alpie_core_rejects_video_frames():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     video_messages = [
         {
             "role": "user",
@@ -125,7 +136,7 @@ def test_alpie_core_rejects_video_frames():
 
 
 def test_alpie_core_sync_non_streaming_multi_turn():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     reasoning_reply = "<think>Step 1: Product rule.</think>\n\nThe derivative is 3x^2*sin(x) + x^3*cos(x)."
 
     mock_response = MagicMock()
@@ -166,7 +177,7 @@ def test_alpie_core_sync_non_streaming_multi_turn():
 
 
 def test_alpie_core_sync_streaming():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
 
     sse_lines = [
         'data: {"id":"cmpl-s1","model":"alpie-32b","created":1730000000,"choices":[{"index":0,"delta":{"content":"Quantum "},"finish_reason":null}]}\n\n',
@@ -197,7 +208,7 @@ def test_alpie_core_sync_streaming():
 
 def test_alpie_core_async_non_streaming_and_streaming():
     async def _run():
-        async with AsyncPi169Client(api_key="test-key") as client:
+        async with AsyncPi169Client(api_key="test-key", memory=False) as client:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_response.json.return_value = {
@@ -264,7 +275,7 @@ def test_alpie_core_async_non_streaming_and_streaming():
     ],
 )
 def test_alpie_core_http_error_mapping(status_code, error_payload, expected_exc):
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
 
     mock_response = MagicMock()
     mock_response.status_code = status_code
@@ -279,7 +290,7 @@ def test_alpie_core_http_error_mapping(status_code, error_payload, expected_exc)
             )
 
 
-def test_cli_defaults_to_alpie_32b(monkeypatch, capsys):
+def test_cli_defaults_to_alpie_32b_and_auto_memory(monkeypatch, capsys):
     monkeypatch.setenv("ALPIE_API_KEY", "test-key")
     monkeypatch.setattr(sys, "argv", ["pi169", "Explain 4-bit quantization"])
 
@@ -303,9 +314,14 @@ def test_cli_defaults_to_alpie_32b(monkeypatch, capsys):
 
         main()
 
+        init_kwargs = mock_client_cls.call_args.kwargs
+        assert init_kwargs["memory"] is True
+        assert init_kwargs["session_id"] == "cli-default"
+
         call_kwargs = mock_client.chat.completions.create.call_args.kwargs
         assert call_kwargs["model"] == "alpie-32b"
         assert call_kwargs["messages"] == [{"role": "user", "content": "Explain 4-bit quantization"}]
         mock_client.close.assert_called_once()
 
     captured = capsys.readouterr()
+    assert "4-bit quantization reduces weights to 4 bits." in captured.out

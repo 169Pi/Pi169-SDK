@@ -1,3 +1,7 @@
+"""
+Command-line interface for the Pi169 SDK.
+"""
+
 import argparse
 import json
 import os
@@ -5,21 +9,18 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from pi169 import Pi169Client, build_multimodal_content
+from pi169.model_registry import MODEL_REGISTRY
 
-
-DEFAULT_DEMO_TOOLS: List[Dict[str, Any]] = [
+DEFAULT_TEST_TOOLS: List[Dict[str, Any]] = [
     {
         "type": "function",
         "function": {
             "name": "get_weather",
-            "description": "Get the current weather for a given city.",
+            "description": "Get the current weather conditions for a city.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "city": {
-                        "type": "string",
-                        "description": "City name, e.g. Patna or Bengaluru",
-                    }
+                    "city": {"type": "string", "description": "City name, e.g., Patna or Paris"}
                 },
                 "required": ["city"],
             },
@@ -29,142 +30,164 @@ DEFAULT_DEMO_TOOLS: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "get_model_specs",
-            "description": "Get parameter count and context window for a 169Pi model.",
+            "description": "Look up specifications for an Alpie model.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "model_name": {
+                    "model_id": {
                         "type": "string",
-                        "description": "Model name, e.g. alpie_seed or alpie-32b",
+                        "description": "Model ID such as alpie-32b or alpie_seed",
                     }
                 },
-                "required": ["model_name"],
+                "required": ["model_id"],
             },
         },
     },
 ]
 
 
-def _execute_demo_tool(name: str, raw_args: str) -> str:
-    """Execute built-in mock tools for CLI tool-calling verification."""
+def _execute_demo_tool(name: str, raw_arguments: str) -> str:
+    """Execute built-in demo tools when --test-tools is used in the CLI."""
     try:
-        args = json.loads(raw_args) if raw_args else {}
+        args = json.loads(raw_arguments) if raw_arguments else {}
     except json.JSONDecodeError:
         args = {}
 
     if name == "get_weather":
         city = args.get("city", "Unknown")
-        return json.dumps({"city": city, "temperature_c": 26, "condition": "Clear"})
+        return json.dumps(
+            {
+                "city": city,
+                "temperature_c": 26,
+                "condition": "Clear sky",
+                "humidity": "45%",
+            }
+        )
 
     if name == "get_model_specs":
-        model_name = args.get("model_name", "alpie_seed")
-        specs = {
-            "alpie_seed": {"parameters": "9B", "context_window": 262144, "modalities": ["text", "image", "video"]},
-            "alpie-32b": {"parameters": "32B", "context_window": 65536, "modalities": ["text"]},
-        }
-        return json.dumps(specs.get(model_name, {"model": model_name, "status": "available"}))
+        model_id = args.get("model_id", "")
+        spec = MODEL_REGISTRY.get(model_id)
+        if spec:
+            return json.dumps(
+                {
+                    "model_id": spec.model_id,
+                    "display_name": spec.display_name,
+                    "context_window": spec.context_window,
+                    "supports_images": spec.supports_images,
+                    "supports_video": spec.supports_video,
+                    "supports_tools": spec.supports_tools,
+                }
+            )
+        return json.dumps({"error": f"Unknown model '{model_id}'"})
 
-    return json.dumps({"status": "executed", "tool": name, "received_args": args})
+    return json.dumps({"status": "executed", "tool": name, "arguments": args})
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Pi169 CLI")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Pi169 CLI for Alpie Core & Alpie Seed")
     parser.add_argument("prompt", help="Prompt to send to the model")
     parser.add_argument(
         "--model",
         default="alpie-32b",
-        help="Model ID (e.g. alpie-32b, alpie_seed)",
+        help="Model ID to use (default: alpie-32b; use alpie_seed for multimodal/tools)",
     )
-    parser.add_argument("--stream", action="store_true")
+    parser.add_argument("--stream", action="store_true", help="Stream output tokens in real time")
     parser.add_argument(
         "--max-tokens",
         type=int,
         default=None,
-        help="Maximum tokens to generate (min 500 for alpie_seed)",
+        help="Maximum output tokens (500-100000 for alpie_seed; 1-16384 for alpie-32b)",
     )
-
-    # Multimodal options (for alpie_seed)
     parser.add_argument(
         "--image",
         action="append",
-        default=None,
-        help="Path or URL to an image (repeatable)",
+        default=[],
+        help="Path or URL to an image (can be specified multiple times, alpie_seed only)",
     )
     parser.add_argument(
         "--video",
         default=None,
-        help="Path to a local video file (for alpie_seed)",
+        help="Path to a local video file (extracts frames automatically, alpie_seed only)",
     )
     parser.add_argument(
         "--max-frames",
         type=int,
         default=8,
-        help="Maximum video frames to sample (default: 8)",
+        help="Maximum frames to sample when --video is provided (default: 8)",
     )
-
-    # Tool calling options (for alpie_seed)
     parser.add_argument(
         "--test-tools",
         action="store_true",
-        help="Enable built-in demo tools and execute a full tool-call round-trip",
+        help="Attach built-in demo tools and run a full tool-calling round-trip (alpie_seed only)",
     )
     parser.add_argument(
         "--tools-file",
         default=None,
-        help="Path to a JSON file containing OpenAI-compatible tool definitions",
+        help="Path to a JSON file containing a list of OpenAI-compatible tool definitions",
     )
-
-    # Memory options
     parser.add_argument(
         "--memory",
         action="store_true",
-        help="Enable persistent local memory",
+        default=True,
+        help="Enable persistent local session memory (enabled by default)",
+    )
+    parser.add_argument(
+        "--no-memory",
+        action="store_false",
+        dest="memory",
+        help="Disable persistent local session memory for this command",
     )
     parser.add_argument(
         "--session-id",
         default="cli-default",
-        help="Memory session ID (default: cli-default)",
+        help="Optional session ID for memory isolation across projects (default: cli-default)",
     )
 
     args = parser.parse_args()
 
     api_key = os.getenv("ALPIE_API_KEY")
     if not api_key:
-        raise RuntimeError("ALPIE_API_KEY not set")
+        raise RuntimeError("ALPIE_API_KEY environment variable is not set")
 
-    tools = None
-    if args.tools_file:
-        tools = json.loads(Path(args.tools_file).read_text(encoding="utf-8"))
-    elif args.test_tools:
-        tools = DEFAULT_DEMO_TOOLS
-
-    client = Pi169Client(api_key=api_key)
-
+    # Build text or multimodal user content
     if args.image or args.video:
-        content = build_multimodal_content(
+        user_content: Any = build_multimodal_content(
             text=args.prompt,
-            images=args.image,
+            images=args.image or None,
             video=args.video,
             max_video_frames=args.max_frames,
         )
     else:
-        content = args.prompt
+        user_content = args.prompt
 
-    messages: List[Dict[str, Any]] = [{"role": "user", "content": content}]
+    # Load tool definitions if requested
+    tools: List[Dict[str, Any]] | None = None
+    if args.tools_file:
+        tools = json.loads(Path(args.tools_file).read_text(encoding="utf-8"))
+    elif args.test_tools:
+        tools = DEFAULT_TEST_TOOLS
+
+    client = Pi169Client(
+        api_key=api_key,
+        memory=args.memory,
+        session_id=args.session_id,
+    )
+    messages: List[Dict[str, Any]] = [{"role": "user", "content": user_content}]
 
     try:
+        # Tool-calling round-trip mode
         if tools:
-            # Step 1: Send initial request with tool definitions
-            response = client.chat.completions.create(
+            first_response = client.chat.completions.create(
                 model=args.model,
                 messages=messages,
                 max_tokens=args.max_tokens,
                 tools=tools,
+                tool_choice="auto",
                 memory=args.memory,
-                session_id=args.session_id if args.memory else None,
+                session_id=args.session_id,
             )
-            assistant_msg = response.choices[0].message
 
+            assistant_msg = first_response.choices[0].message
             if assistant_msg.tool_calls:
                 print(f"[Tool Calls Triggered]: {len(assistant_msg.tool_calls)}")
                 messages.append(assistant_msg.to_dict())
@@ -172,7 +195,6 @@ def main():
                 for tc in assistant_msg.tool_calls:
                     print(f"  -> {tc.function.name}({tc.function.arguments})")
                     tool_output = _execute_demo_tool(tc.function.name, tc.function.arguments)
-                    print(f"  <- Result: {tool_output}")
                     messages.append(
                         {
                             "role": "tool",
@@ -182,7 +204,6 @@ def main():
                         }
                     )
 
-                # Step 2: Send tool results back for final answer
                 if args.stream:
                     stream = client.chat.completions.create(
                         model=args.model,
@@ -190,6 +211,8 @@ def main():
                         max_tokens=args.max_tokens,
                         tools=tools,
                         stream=True,
+                        memory=args.memory,
+                        session_id=args.session_id,
                     )
                     for chunk in stream:
                         if chunk.delta_content:
@@ -201,36 +224,36 @@ def main():
                         messages=messages,
                         max_tokens=args.max_tokens,
                         tools=tools,
+                        memory=args.memory,
+                        session_id=args.session_id,
                     )
                     print(final_response.choices[0].message.content)
             else:
-                print(assistant_msg.content)
+                print(assistant_msg.content or "")
+            return
 
-        elif args.stream:
+        # Standard or multimodal completion
+        if args.stream:
             stream = client.chat.completions.create(
                 model=args.model,
                 messages=messages,
                 max_tokens=args.max_tokens,
                 stream=True,
                 memory=args.memory,
-                session_id=args.session_id if args.memory else None,
+                session_id=args.session_id,
             )
-
             for chunk in stream:
                 if chunk.delta_content:
                     print(chunk.delta_content, end="", flush=True)
-
             print()
-
         else:
             response = client.chat.completions.create(
                 model=args.model,
                 messages=messages,
                 max_tokens=args.max_tokens,
                 memory=args.memory,
-                session_id=args.session_id if args.memory else None,
+                session_id=args.session_id,
             )
-
             print(response.choices[0].message.content)
     finally:
         client.close()

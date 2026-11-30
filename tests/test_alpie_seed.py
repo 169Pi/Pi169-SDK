@@ -36,7 +36,7 @@ def test_default_max_tokens():
 
 
 def test_alpie_seed_rejects_max_tokens_below_500():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     with pytest.raises(UnsupportedParamsError, match="between 500 and 100000"):
         client.chat.completions.create(
             model="alpie_seed",
@@ -46,7 +46,7 @@ def test_alpie_seed_rejects_max_tokens_below_500():
 
 
 def test_alpie_seed_rejects_max_tokens_above_100000():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     with pytest.raises(UnsupportedParamsError, match="between 500 and 100000"):
         client.chat.completions.create(
             model="alpie_seed",
@@ -56,7 +56,7 @@ def test_alpie_seed_rejects_max_tokens_above_100000():
 
 
 def test_alpie_core_rejects_multimodal_images():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     multimodal_messages = [
         {
             "role": "user",
@@ -74,7 +74,7 @@ def test_alpie_core_rejects_multimodal_images():
 
 
 def test_alpie_core_rejects_tools():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     tools = [{"type": "function", "function": {"name": "ping", "parameters": {}}}]
     with pytest.raises(UnsupportedParamsError, match="does not support tool calling"):
         client.chat.completions.create(
@@ -172,7 +172,7 @@ def test_stream_chunk_parses_delta_tool_calls():
 
 
 def test_sync_client_sends_tools_and_default_max_tokens():
-    client = Pi169Client(api_key="test-key")
+    client = Pi169Client(api_key="test-key", memory=False)
     tools = [
         {
             "type": "function",
@@ -228,7 +228,7 @@ def test_sync_client_sends_tools_and_default_max_tokens():
 
 def test_async_client_tool_calling():
     async def _run():
-        async with AsyncPi169Client(api_key="test-key") as client:
+        async with AsyncPi169Client(api_key="test-key", memory=False) as client:
             tools = [{"type": "function", "function": {"name": "ping", "parameters": {}}}]
 
             mock_response = MagicMock()
@@ -289,3 +289,40 @@ def test_strip_reasoning_tokens():
     plain = "Direct answer without reasoning tags."
     assert _strip_reasoning_tokens(plain) == "Direct answer without reasoning tags."
 
+
+def test_automatic_session_memory_uses_client_session_id():
+    client = Pi169Client(api_key="test-key", session_id="auto-sess-1")
+    mock_manager = MagicMock()
+    mock_session = MagicMock()
+    mock_session.message_count = 0
+    mock_manager.get_or_create_session.return_value = mock_session
+    mock_manager.build_context.return_value = [{"role": "user", "content": "Remember Patna"}]
+
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "id": "cmpl-mem-1",
+        "model": "alpie_seed",
+        "created": 1730000000,
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "<think>Noted.</think>Saved Patna."},
+            }
+        ],
+    }
+
+    with patch.object(client, "_get_memory_manager", return_value=mock_manager):
+        with patch("httpx.Client.post", return_value=mock_response):
+            client.chat.completions.create(
+                model="alpie_seed",
+                messages=[{"role": "user", "content": "Remember Patna"}],
+            )
+
+    mock_manager.build_context.assert_called_once()
+    assert mock_manager.build_context.call_args.kwargs["session_id"] == "auto-sess-1"
+    mock_manager.save_memory.assert_called_once()
+    saved_memory_text = mock_manager.save_memory.call_args.kwargs["content"]
+    assert "<think>" not in saved_memory_text
+    assert "Saved Patna." in saved_memory_text

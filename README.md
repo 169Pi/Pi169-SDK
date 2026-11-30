@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/badge/PyPI-pi169-blue)](https://pypi.org/project/pi169/)
 
-Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie Core (`alpie-32b`)**—a fine-tuned 32B reasoning model running in native 4-bit precision—and **Alpie Seed (`alpie_seed`)**—a 9B multimodal model supporting text, images, video, and tool calling. It provides a production-ready interface for synchronous, asynchronous, and streaming inference, designed for real-world workloads.
+Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie Core (`alpie-32b`)**—a fine-tuned 32B pure-reasoning model running in native 4-bit precision—and **Alpie Seed (`alpie_seed`)**—a 9B multimodal model supporting text, images, video, and tool calling. It provides a production-ready interface for synchronous, asynchronous, and streaming inference with automatic session-isolated semantic memory.
 
 ## Quick Start
 
@@ -13,9 +13,10 @@ pip install "pi169[all]"
 # Set your API key
 export ALPIE_API_KEY="your_key_here"
 
-# Start using the CLI
+# Start using the CLI (session memory is active automatically)
 pi169 "Explain 4-bit quantization in simple terms"
 pi169 "Summarize this chart" --model alpie_seed --image Benchmark.png --stream
+pi169 "What did Alpie Core score on SWE-bench?" --model alpie_seed
 ```
 
 That's it! You're ready to interact with Alpie Core and Alpie Seed from your terminal.
@@ -86,16 +87,20 @@ client = AsyncPi169Client(
 - `base_url` → API root (`https://api.169pi.com/v1`)
 - `timeout` → max wait time in seconds
 - `max_retries` → safe retry logic for network issues
-- `memory_config` → optional `MemoryConfig` for local SQLite + FAISS session memory
+- `memory` → enable/disable automatic session memory (default: `True`)
+- `session_id` → optional custom session ID (auto-generated per client instance if omitted)
+- `memory_config` → optional `MemoryConfig` for local SQLite + FAISS storage settings
 
 ## Available Models
 
-| Model ID | Product Name | Parameters | Context Window | Max Tokens | Capabilities |
-|----------|--------------|------------|----------------|------------|--------------|
-| `alpie-32b` | Alpie Core | 32B (4-bit) | 65,536 | Up to 16,384 | Text, Reasoning, Mathematics, Coding |
-| `alpie_seed` | Alpie Seed | ~9B (Qwen3.5-9B) | 262,144 | 500 – 100,000 | Text, Images, Video (frame-based), Tool Calling, 50+ Languages |
+| Model ID | Product Name | Architecture / Mode | Parameters | Context Window | Max Tokens | Modalities & Capabilities |
+|----------|--------------|---------------------|------------|----------------|------------|---------------------------|
+| `alpie-32b` | Alpie Core | Pure Reasoning (dedicated `<think>` reasoning, non-hybrid) | 32B (4-bit) | 65,536 | Up to 16,384 | **Text-only** (Mathematics, Coding, Deep Reasoning; no images/video or tool calling) |
+| `alpie_seed` | Alpie Seed | Multimodal + Tool-Capable (Qwen3.5-9B) | ~9B | 262,144 | 500 – 100,000 | **Text, Images, Video** (frame-based), **Tool Calling**, 50+ Languages |
 
-> **Important (`alpie_seed` token limits):** `alpie_seed` requires `max_tokens` between **500 and 100,000**. When `max_tokens` is omitted, the SDK automatically defaults to `1024` for `alpie_seed` and `1000` for `alpie-32b`.
+> **Model Selection Notes:**
+> - **`alpie-32b` (Alpie Core)** is a dedicated pure-reasoning text model (not a hybrid toggle model). It does not accept image/video inputs or `tools`/`tool_choice` parameters—passing them raises `UnsupportedParamsError`.
+> - **`alpie_seed` (Alpie Seed)** requires `max_tokens` between **500 and 100,000**. When `max_tokens` is omitted, the SDK automatically defaults to `1024` for `alpie_seed` and `1000` for `alpie-32b`.
 
 ### Performance Benchmarks
 
@@ -106,7 +111,7 @@ client = AsyncPi169Client(
 - **Multi-Model Support** for `alpie-32b` (Alpie Core) and `alpie_seed` (Alpie Seed) with pre-flight parameter validation
 - **Multimodal Inputs (`alpie_seed`)** via `encode_image`, `extract_video_frames`, and `build_multimodal_content`
 - **Tool / Function Calling (`alpie_seed`)** with OpenAI-compatible `tools`, `tool_choice`, and `ToolCall` / `FunctionCall` types
-- **Opt-In Local Semantic Memory** (`memory=True`, `session_id=...`) backed by SQLite and FAISS
+- **Automatic Session-Isolated Semantic Memory** backed by SQLite and FAISS (enabled by default; pass `memory=False` or `--no-memory` for stateless calls)
 - **CLI Integration** for text, image, video, tool-calling, and persistent memory workflows
 - **Streaming & Non-Streaming Chat Completions**
 - **Async/Await Support** for high-performance concurrent requests
@@ -164,23 +169,31 @@ pi169 "Describe what happens in this demo video" --model alpie_seed --video demo
 pi169 "What is the weather in Patna right now?" --model alpie_seed --test-tools --stream
 ```
 
-**Persistent Session Memory:**
+**Automatic Session Memory (with Optional Isolation / Stateless Overrides):**
 ```bash
-pi169 "Remember that my target latency is 150ms" --model alpie_seed --memory --session-id prod-notes
-pi169 "What is my target latency?" --model alpie_seed --memory --session-id prod-notes
+# Memory works automatically across CLI calls (uses default 'cli-default' session)
+pi169 "Remember that my target latency is 150ms" --model alpie_seed
+pi169 "What is my target latency?" --model alpie_seed
+
+# Isolate a separate project session
+pi169 "Remember deployment region is Patna" --model alpie_seed --session-id prod-notes
+
+# Run a stateless command without reading or writing memory
+pi169 "Give me a quick regex for email validation" --no-memory
 ```
 
 ### CLI Options
 
 - `--model` → Model identifier (`alpie-32b` or `alpie_seed`, default: `alpie-32b`)
 - `--stream` → Enable streaming mode for real-time token-by-token responses
-- `--max-tokens` → Maximum tokens to generate (`500`–`100000` for `alpie_seed`)
+- `--max-tokens` → Maximum tokens to generate (`500`–`100000` for `alpie_seed`; `1`–`16384` for `alpie-32b`)
 - `--image` → Path or URL to an image (repeatable for multiple images, `alpie_seed` only)
 - `--video` → Path to a local video file (`alpie_seed` only, requires `opencv-python-headless`)
 - `--max-frames` → Maximum video frames to sample when `--video` is passed (default: `8`)
 - `--test-tools` → Run a full tool-calling round-trip using built-in demo tools (`alpie_seed` only)
 - `--tools-file` → Path to a JSON file containing OpenAI-compatible tool definitions
-- `--memory` → Enable persistent local SQLite + FAISS memory
+- `--memory` → Enable persistent local SQLite + FAISS memory (enabled by default)
+- `--no-memory` → Disable persistent local memory for a stateless command
 - `--session-id` → Memory session ID for conversation isolation (default: `cli-default`)
 
 ## Quickstart Examples
@@ -348,9 +361,9 @@ if assistant_msg.tool_calls:
 
 ---
 
-### Opt-In Persistent Memory (`SQLite + FAISS`)
+### Automatic Session Memory (`SQLite + FAISS`)
 
-Enable session-isolated local semantic memory across turns by passing `memory=True` and `session_id`:
+Every `Pi169Client` and `AsyncPi169Client` instance automatically tracks session-isolated semantic memory across turns—no extra flags required:
 
 ```python
 import os
@@ -361,25 +374,30 @@ load_dotenv()
 
 client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"])
 
-# Turn 1: Save context to session
+# Turn 1: Context is saved automatically to this client's session
 client.chat.completions.create(
     model="alpie_seed",
     messages=[{"role": "user", "content": "Our production cluster runs in Patna with max_tokens=2048."}],
-    memory=True,
-    session_id="ops-session",
 )
 
-# Turn 2: Recall context automatically in a subsequent request
+# Turn 2: Context is recalled automatically on subsequent turns
 response = client.chat.completions.create(
     model="alpie_seed",
     messages=[{"role": "user", "content": "Where is our cluster hosted and what is max_tokens?"}],
-    memory=True,
-    session_id="ops-session",
 )
 print(response.choices[0].message.content)
 
+# Optional: Run a stateless call without reading or writing memory
+stateless = client.chat.completions.create(
+    model="alpie-32b",
+    messages=[{"role": "user", "content": "What is 17 * 23?"}],
+    memory=False,
+)
+
 client.close()
 ```
+
+To resume a named session across separate script runs, pass `session_id="ops-session"` to `Pi169Client(...)` or `create(...)`.
 
 ---
 
@@ -460,7 +478,7 @@ async def main():
     if not api_key:
         raise ValueError("API key missing")
 
-    async with AsyncPi169Client(api_key=api_key) as client:
+    async with AsyncPi169Client(api_key=api_key, memory=False) as client:
         tasks = [
             client.chat.completions.create(
                 model="alpie-32b",
@@ -506,7 +524,7 @@ If you exceed the limit, the API will return:
 
 - Batch multiple operations into fewer requests
 - Use streaming for long outputs to avoid token bursts
-- Maintain conversation history efficiently (or use `memory=True` with `session_id`)
+- Let built-in session memory manage multi-turn context automatically (or pass `memory=False` for independent one-off queries)
 - Cache responses when appropriate
 - Spread requests evenly instead of sending them in spikes
 - **Use async client for concurrent requests** to maximize throughput while respecting rate limits
@@ -728,7 +746,7 @@ src/pi169/
 ├── async_client.py      # Asynchronous AsyncPi169Client
 ├── cli.py               # CLI entrypoint (text, image, video, tool-calling, memory)
 ├── exceptions.py        # Typed exception hierarchy
-└── memory/              # Optional SQLite + FAISS local semantic memory subsystem
+└── memory/              # SQLite + FAISS local semantic memory subsystem
     ├── config.py
     ├── context_builder.py
     ├── embeddings.py
@@ -746,7 +764,7 @@ The Pi169 SDK includes a pytest-based test suite.
 
 **Run all tests:**
 ```bash
-pytest
+pytest -v
 ```
 
 ### Install Test Dependencies
@@ -756,36 +774,20 @@ pip install pytest pytest-httpx pytest-asyncio respx pytest-mock
 
 This allows mocking API responses so tests run offline.
 
-### Running the Tests
+### Running Specific Test Files
 
-**Run all tests:**
 ```bash
-pytest
-```
+# Alpie Core (alpie-32b) tests
+pytest tests/test_alpie_core.py -v
 
-**Verbose mode:**
-```bash
-pytest -v
-```
+# Alpie Seed (alpie_seed) & memory tests
+pytest tests/test_alpie_seed.py -v
 
-**Run a single test file:**
-```bash
-pytest tests/test_streaming.py
-```
+# Multimodal image & video encoding tests
+pytest tests/test_multimodal.py -v
 
-**Run async tests:**
-```bash
-pytest tests/test_async_streaming.py
-```
-
-**Run CLI tests:**
-```bash
-pytest tests/test_cli.py
-```
-
-**Run a single test:**
-```bash
-pytest tests/test_streaming.py::test_basic_stream
+# CLI integration tests
+pytest tests/test_cli_seed.py -v
 ```
 
 ## Environment Variables
@@ -830,14 +832,14 @@ When contacting support, include:
 
 ### Version 0.2.0
 
-**Added support for Alpie Seed (`alpie_seed`), multimodal inputs, tool calling, and local semantic memory.**
+**Added support for Alpie Seed (`alpie_seed`), multimodal inputs, tool calling, and automatic session-isolated semantic memory.**
 
 **New Features:**
 - **Alpie Seed (`alpie_seed`) Support:** Added model registry (`MODEL_REGISTRY`, `get_model_spec`) with automatic `max_tokens` defaults and pre-flight validation (`500`–`100,000` token range, 262K context window)
 - **Multimodal Helpers:** Added `encode_image`, `extract_video_frames`, and `build_multimodal_content` for images and timestamped video frame extraction
 - **Tool Calling:** Added `tools`, `tool_choice`, and `parallel_tool_calls` parameters along with `ToolCall` and `FunctionCall` dataclasses across sync, async, and streaming APIs
-- **Local Semantic Memory:** Added opt-in session-isolated memory (`memory=True`, `session_id=...`) backed by SQLite and FAISS with reasoning-token filtering
-- **CLI Enhancements:** Added `--model`, `--image`, `--video`, `--max-frames`, `--max-tokens`, `--test-tools`, `--tools-file`, `--memory`, and `--session-id` flags
+- **Automatic Session-Isolated Memory:** Enabled local SQLite + FAISS semantic memory by default per client/CLI session (`memory=False` / `--no-memory` to opt out) with `<think>` reasoning-token filtering
+- **CLI Enhancements:** Added `--model`, `--image`, `--video`, `--max-frames`, `--max-tokens`, `--test-tools`, `--tools-file`, `--memory`, `--no-memory`, and `--session-id` flags
 
 ### Version 0.1
 
