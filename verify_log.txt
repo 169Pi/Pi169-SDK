@@ -1,0 +1,2127 @@
+
+===== SKIP line 11 [Quick Start] =====
+pip install "pi169[all]"
+pip install "pi169[all]"
+
+===== SKIP line 14 [Quick Start] =====
+export ALPIE_API_KEY="your_key_here"
+export ALPIE_API_KEY="your_key_here"
+
+===== PASS line 17 [Quick Start] =====
+pi169 "What is AI?" --model alpie_seed
+exit code 0
+--- stdout ---
+**Artificial Intelligence (AI)** is the branch of computer science focused on creating systems capable of performing tasks that typically require human intelligence.
+
+Instead of simply following rigid, pre-programmed instructions, AI systems are designed to **learn**, **reason**, and **adapt** through experience and data.
+
+Here are the core capabilities and types of AI:
+
+*   **Key Capabilities:**
+    *   **Learning:** Improving performance over time by analyzing data and identifying patterns (e.g., learning to recognize cats in photos).
+    *   **Reasoning & Decision Making:** Making logical judgments or predictions based on available information.
+    *   **Perception:** Understanding the world through senses like vision (seeing objects) or speech (listening and understanding commands).
+    *   **Language Understanding:** Processing and generating human language to chat, translate, or write.
+
+*   **Types of AI:**
+    *   **Narrow AI (Weak AI):** Designed to perform specific tasks very well. Most current AI, including the one you are talking to, falls into this category. Examples include voice assistants (Siri, Alexa), recommendation algorithms (Netflix, YouTube), and chess-playing computers.
+    *   **General AI (Strong AI):** A theoretical form of AI that would possess the ability to understand, learn, and apply knowledge across a wide variety of tasks at a human level. **This level of AI does not exist yet.**
+
+*   **Everyday Examples:**
+    *   Email spam filters.
+    *   GPS navigation systems.
+    *   Medical diagnostic tools.
+    *   Self-driving car features.
+
+In short, AI is a tool that enhances human capabilities by automating complex processes and solving problems, but it currently lacks human consciousness, emotions, and common sense outside of its specific training.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1170.50it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 18 [Quick Start] =====
+pi169 "Summarize this chart" --model alpie_seed --image Benchmark.png --stream
+exit code 0
+--- stdout ---
+This chart compares the performance of **Alpie Core** (a 32B parameter model running at 4-bit precision) against other leading AI models running at full precision. The comparison is split into three key benchmark categories: Math, Coding, and General Reasoning.
+
+Here is the summary:
+
+### **1. GSM8K (Math)**
+This benchmark tests the model's ability to solve mathematical reasoning problems.
+*   **Top Performer:** **Claude 3.5 Sonnet** leads with a score of **96.4**.
+*   **Alpie Core:** Performs very competitively with a score of **92.75**, ranking it very close to **Qwen2.5-32B** (92.9).
+
+### **2. SWE-bench Verified (Coding)**
+This benchmark measures the model's ability to solve software engineering tasks.
+*   **Top Performer:** **Alpie Core** significantly outperforms all other models with a score of **57.8**.
+*   **Comparison:** It achieves a notably higher score than **Qwen2.5-Coder 32B** (50.8) and the standard Qwen2.5-32B (50.8).
+*   **Note:** **GPT-4o** lags behind significantly with a score of **33.2**.
+
+### **3. BIG-Bench-Hard (General Reasoning)**
+This benchmark tests logical reasoning and complex instruction-following capabilities.
+*   **Top Performer:** **Deepseek V3** scores the highest with **87.5**.
+*   **Alpie Core:** Ranks second with **85.1**, demonstrating robust general reasoning capabilities despite the 4-bit quantization.
+
+### **Key Conclusion**
+While **Alpie Core** is slightly second only to the largest models in Math and Coding, it is the strongest performer among the smaller class of models. Its strength in **SWE-bench** suggests that 4-bit quantization does not negatively impact coding capabilities on this specific chart.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 3629.42it/s]
+
+
+===== PASS line 19 [Quick Start] =====
+pi169 "Explain 4-bit quantization in simple terms" --model alpie-32b --max-tokens 4096
+exit code 0
+--- stdout ---
+Okay, so I have this question about "4-bit quantization" that I need to explain in simple terms. I'm not super familiar with it, but I know it has something to do with technology and maybe computers. The keyword is "4-bit quantization," so I think Quantization is the key part here. I've heard the term "quantization" before, maybe in music or graphics, where things are simplified to reduce the amount of data. But how does that apply to 4-bit?
+
+Maybe it's about reducing the size of something in computers? I remember that computers use bits to store information, and 4 bits is a relatively small number compared to what I usually hear about, like 8 bits or 16 bits. So 4-bit quantization must be a way to make something more efficient by using fewer bits.
+
+I think it might relate to artificial intelligence or machine learning models. I've heard terms like "quantization" in the context of making models smaller so they can run faster or on less powerful devices. If that's true, then 4-bit quantization could be a method to compress the size of these models even more.
+
+Let me think about how that could work. Maybe instead of using 32 bits or 16 bits for each piece of data, you reduce it to 4 bits. That would make the overall size much smaller, right? But wouldn't that lose some information? Maybe the trade-off is between model size and accuracy or performance.
+
+I wonder if this is commonly used in real-world applications. Maybe smartphones or edge devices benefit the most from smaller, faster models. I've heard about edge computing where tasks are processed closer to where the data is generated, instead of sending it to the cloud. So having smaller models would make this more efficient.
+
+Also, I recall reading about different types of quantization, like post-training quantization and quantization-aware training. Maybe 4-bit quantization is one of these methods used during or after model training to reduce the size. It's interesting to think about how many bits are necessary to maintain a certain level of performance or accuracy in these models.
+
+I'm not sure about the exact technical details, but overall, it seems like 4-bit quantization is a way to make machine learning models more efficient by reducing the number of bits used to represent data, potentially at the cost of some precision. It likely has applications in making models compatible withdevices that have limited resources.
+
+Maybe there are limitations too, like the reduction in accuracy or the complexity of training models with fewer bits. But it's a useful technique to optimize models for different environments and purposes. I'd like to learn more about how exactly it's implemented and what challenges come with using 4-bit quantization instead of higher bit quantization methods.
+
+Overall, I think understanding the basic concept involves knowing that 4-bit quantization is about reducing data representation size in models to increase efficiency, though it might come with some Trade-offs in performance or accuracy. It's a fascinating area that helps in deploying machine learning models on various devices by optimizing their size and speed.
+</think>
+
+**Explaining 4-bit Quantization in Simple Terms:**
+
+4-bit quantization is a technique used in machine learning to optimize the size and efficiency of models. Here's a clear and organized explanation of the concept:
+
+1. **Definition and Purpose:**
+   - Quantization is the process of simplifying data to reduce its size.
+   - 4-bit quantization specifically refers to reducing the number of bits used to represent data from a larger size (like 32 or 16 bits) down to 4 bits.
+
+2. **Efficiency and Trade-offs:**
+   - By using fewer bits, models become significantly smaller, which allows them to run faster and on less powerful devices.
+   - This reduction in size can lead to a trade-off in accuracy or performance, as some information is lost in the process.
+
+3. **Applications:**
+   - 4-bit quantization is particularly useful in edge computing, where tasks are processed closer to where the data is generated, rather than being sent to the cloud.
+   - It enables the deployment of machine learning models on smartphones and other edge devices with limited resources.
+
+4. **Implementation and Challenges:**
+   - Known as post-training quantization or quantization-aware training, this method can be applied during or after model training to reduce size.
+   - Challenges include maintaining performance or accuracy and the complexity of training models with fewer bits.
+
+5. **Conclusion:**
+   - 4-bit quantization is a valuable technique for optimizing machine learning models, balancing efficiency with potential reductions in precision.
+   - It is an important method for deploying models in various environments, Each with its own resource constraints and performance requirements.
+
+In summary, 4-bit quantization is a powerful tool for making machine learning models more efficient by reducing their size, though it may involve some trade-offs in precision. It plays a crucial role in deploying models across different devices and environments.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1836.44it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== SKIP line 27 [Installation] =====
+pip install pi169              # Lightweight core SDK & CLI (stateless inference)
+pip install pi169              # Lightweight core SDK & CLI (stateless inference)
+
+===== SKIP line 28 [Installation] =====
+pip install "pi169[memory]"    # Local SQLite + FAISS semantic session memory
+pip install "pi169[memory]"    # Local SQLite + FAISS semantic session memory
+
+===== SKIP line 29 [Installation] =====
+pip install "pi169[image]"     # Pillow support for PIL.Image inputs
+pip install "pi169[image]"     # Pillow support for PIL.Image inputs
+
+===== SKIP line 30 [Installation] =====
+pip install "pi169[video]"     # OpenCV support for video frame extraction
+pip install "pi169[video]"     # OpenCV support for video frame extraction
+
+===== SKIP line 31 [Installation] =====
+pip install "pi169[all]"       # Full multimodal + local session memory support
+pip install "pi169[all]"       # Full multimodal + local session memory support
+
+===== PASS line 42 [Authentication] =====
+from pi169 import Pi169Client
+
+client = Pi169Client(api_key="YOUR_API_KEY")
+exit code 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== PASS line 50 [Authentication] =====
+from pi169 import AsyncPi169Client
+
+client = AsyncPi169Client(api_key="YOUR_API_KEY")
+exit code 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== SKIP line 58 [Authentication] =====
+text block
+text block
+
+===== PASS line 66 [Base URL & Client Configuration] =====
+from pi169 import Pi169Client
+
+client = Pi169Client(
+    api_key="YOUR_API_KEY",
+    base_url="https://api.169pi.com/v1",
+    timeout=60.0,
+    max_retries=2,
+)
+exit code 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== PASS line 79 [Base URL & Client Configuration] =====
+from pi169 import AsyncPi169Client
+
+client = AsyncPi169Client(
+    api_key="YOUR_API_KEY",
+    base_url="https://api.169pi.com/v1",
+    timeout=60.0,
+    max_retries=2,
+)
+exit code 0
+--- stdout ---
+
+--- stderr ---
+
+
+===== SKIP line 128 [Setting Up Your API Key] =====
+export ALPIE_API_KEY="your_key_here"
+export ALPIE_API_KEY="your_key_here"
+
+===== SKIP line 133 [Setting Up Your API Key] =====
+cmd block
+cmd block
+
+===== SKIP line 139 [Setting Up Your API Key] =====
+powershell block
+powershell block
+
+===== PASS line 149 [Alpie Seed: Non-Thinking Default vs. Thinking Enabled] =====
+pi169 "What is AI?" --model alpie_seed
+exit code 0
+--- stdout ---
+**Artificial Intelligence (AI)** is the branch of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence.
+
+Instead of following only rigid, pre-programmed instructions, AI systems are designed to:
+*   **Learn** from data and experience.
+*   **Reason** to make decisions or predictions.
+*   **Perceive** their environment (using vision or speech).
+*   **Understand** and generate natural language.
+*   **Solve** problems autonomously.
+
+**Key Types of AI:**
+*   **Narrow AI (Weak AI):** This is the type of AI we have today. It is highly proficient at specific tasks (like playing chess, recommending videos, or filtering spam) but cannot perform outside its designated scope.
+*   **General AI (Strong AI):** This is a theoretical form of AI that would possess the ability to understand, learn, and apply knowledge across a wide variety of tasks at a human level. **This level of AI does not exist yet.**
+
+In short, AI is a powerful tool that enhances human capabilities by automating complex processes, but it currently lacks human consciousness, emotions, and true common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1964.11it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 152 [Alpie Seed: Non-Thinking Default vs. Thinking Enabled] =====
+pi169 "What is AI?" --model alpie_seed --stream
+exit code 0
+--- stdout ---
+**Artificial Intelligence (AI)** is the branch of computer science focused on creating systems that can perform tasks typically requiring human intelligence—such as learning, reasoning, problem-solving, perception, and language understanding.
+
+Unlike traditional software that follows rigid, pre-programmed steps, AI systems **adapt and improve** by analyzing vast amounts of data.
+
+**Key Characteristics:**
+*   **Learning:** It identifies patterns in data to make better predictions over time (e.g., a chess program learning from millions of games).
+*   **Reasoning:** It can make logical decisions or solve problems based on available information.
+*   **Perception:** It can interpret the world through senses like vision (seeing images) or speech (listening).
+*   **Language:** It can understand and generate human text and speech.
+
+**Two Main Categories:**
+1.  **Narrow AI (Weak AI):** The AI we use today. It excels at specific tasks (like recommending movies, translating languages, or driving a car) but cannot perform outside its specialized domain.
+2.  **General AI (Strong AI):** A theoretical future concept where an AI could perform any intellectual task a human can do, possessing true consciousness and adaptability. This does not exist yet.
+
+In essence, AI is a powerful tool designed to automate complex tasks and augment human capabilities, though it currently operates without human emotions, consciousness, or universal common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2082.37it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 155 [Alpie Seed: Non-Thinking Default vs. Thinking Enabled] =====
+pi169 "What is AI?" --model alpie_seed --no-thinking --stream
+exit code 0
+--- stdout ---
+**Artificial Intelligence (AI)** is the field of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence.
+
+Instead of following only rigid, pre-programmed instructions, AI systems are designed to:
+*   **Learn** from data and experience.
+*   **Reason** to make decisions or predictions.
+*   **Perceive** their environment (using vision or speech).
+*   **Understand** and generate natural language.
+*   **Solve** problems autonomously.
+
+**Key Types of AI:**
+*   **Narrow AI (Weak AI):** This is the type of AI we have today. It is highly proficient at specific tasks (like playing chess, recommending videos, or filtering spam) but cannot perform outside its designated scope.
+*   **General AI (Strong AI):** This is a theoretical form of AI that would possess the ability to understand, learn, and apply knowledge across a wide variety of tasks at a human level. **This level of AI does not exist yet.**
+
+In short, AI is a powerful tool that enhances human capabilities by automating complex processes, but it currently lacks human consciousness, emotions, and true common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1645.01it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 158 [Alpie Seed: Non-Thinking Default vs. Thinking Enabled] =====
+pi169 "What is AI?" --model alpie_seed --enable-thinking --max-tokens 4096
+exit code 0
+--- stdout ---
+<think>
+Thinking Process:
+
+1.  **Analyze the Request:**
+    *   User asks: "What is AI?"
+    *   This is the 6th time the user is asking this exact question (or extremely similar variations like "What is ai?", "What is AI?").
+    *   Retrieved memory shows multiple previous answers to this same question (entries 1-5 in the retrieved conversation memory).
+    *   Core Rules require professionalism, clarity, factuality, and avoiding repetition without adding value.
+    *   I need to provide a consistent, accurate answer while acknowledging the repetition implicitly by not awkwardly breaking character (unless it's truly necessary, but standard AI behavior is to answer the query). However, looking at the conversation history, I've already answered this exact question multiple times in the provided memory.
+    *   Wait, the provided "retrieved information from previous conversation memory" is part of the system context for *this* session. The current conversation history (user/assistant turns *in this specific session*) shows:
+        1.  User: "Summarize this chart"
+        2.  Assistant: Summarized chart.
+        3.  User: "Explain 4-bit quantization in simple terms"
+        4.  Assistant: Explained quantization.
+        5.  User: "What is AI?"
+        6.  Assistant: Answered "What is AI?" (This is the first time in *this* session).
+        7.  User: "What is AI?"
+        8.  Assistant: Answered "What is AI?" (Second time in *this* session).
+        9.  User: "What is AI?"
+        10. Assistant: Answered "What is AI?" (Third time in *this* session).
+        11. User: "What is AI?"
+        12. Assistant: [Current Turn]
+
+    *   Wait, looking closely at the provided "retrieved memory" block vs the actual session history.
+    *   The "retrieved information from previous conversation memory" block contains 5 previous interactions about "What is AI?".
+    *   The actual conversation history *after* the system prompt shows:
+        *   User: Summarize this chart
+        *   User: Explain 4-bit quantization...
+        *   User: What is AI?
+        *   User: What is AI?
+        *   User: What is AI?
+        *   User: What is AI? (Current)
+    *   So in *this specific session* (visible in the input stream), I have already answered "What is AI?" three times.
+    *   Repetitive questioning suggests the user might be testing consistency, checking for variation, or getting frustrated.
+    *   However, my core instructions emphasize: "Do not invent facts, sources, events, quotations, or user intent." "Provide complete, logical, and well-explained answers." "Keep responses appropriate to the user's question."
+    *   I should not lecture the user about asking the same question repeatedly unless it's necessary. I should provide the answer again, but perhaps I can vary the phrasing slightly to keep it fresh while maintaining accuracy, or simply reaffirm the core definition consistently. Given the strict consistency in previous turns (which look like nearly identical responses), continuing that consistency is likely the safest route to maintain a coherent persona, unless there's a clear reason to change.
+    *   Actually, looking at the previous turns in this session (Turn 5, 6, 7 above): They are almost identical to the retrieved memory entries.
+    *   I need to ensure I don't violate the "Factuality" rule (don't fabricate).
+    *   I need to respect the "Professionalism" rule (be respectful).
+    *   I need to check if there's any value in varying the response. Since the answer is factual and standard, varying it too much might confuse. However, repeating the exact same text four times in a row can feel robotic.
+    *   Let's check the retrieved memory again. It seems the retrieved memory *includes* previous turns that are similar to the current session's history. It looks like the system is showing me a long-term memory that might overlap with recent session history.
+    *   Wait, the input shows "The following is retrieved information from previous conversation memory." This is likely from a long-term memory store. The current conversation *after* the system prompt shows:
+        1. Summarize chart
+        2. Explain 4-bit
+        3. What is AI? (Assistant answered)
+        4. What is AI? (Assistant answered)
+        5. What is AI? (Assistant answered)
+        6. What is AI? (Current)
+    *   Wait, I need to look at the actual input provided to me *right now*.
+    *   The prompt includes the retrieved memory *plus* the conversation history that follows it.
+    *   Actually, looking at the structure:
+        *   System Instructions (Alpie Seed)
+        *   Retrieved Memory (5 interactions about AI)
+        *   Conversation Start:
+            *   User: Summarize this chart
+            *   Assistant: (Response)
+            *   User: Explain 4-bit...
+            *   Assistant: (Response)
+            *   User: What is AI?
+            *   Assistant: (Response)
+            *   User: What is AI?
+            *   Assistant: (Response)
+            *   User: What is AI?
+            *   Assistant: (Response)
+            *   User: What is AI?
+    *   So I am generating the 4th (or 3rd? Let's count):
+        1. Chart summary
+        2. 4-bit explain
+        3. AI Q1
+        4. AI Q2
+        5. AI Q3
+        6. AI Q4 (Current)
+    *   The retrieved memory also has 5 AI answers. This is unusual. It seems the retrieved memory might be duplicating the recent session or coming from a different context window.
+    *   Regardless, my task is to answer "What is AI?" accurately, safely, and professionally.
+    *   I will provide a clear, concise summary that remains consistent with the established tone and information (Narrow vs General AI, characteristics) but perhaps tweak the structure slightly to avoid hard copy-paste if possible, while maintaining accuracy. However, since the definitions are standard, exact consistency is actually safer to avoid contradicting previous text.
+    *   Let's stick to the established definition used in the recent turns for consistency, as changing it might confuse the user who expects consistency.
+
+    *   Wait, I need to check if there's a way to make it slightly different. The previous answers were almost identical. If I copy-paste, it looks lazy. If I change it too much, it might deviate from the "truth" established.
+    *   Actually, the instructions say "Do not invent facts". I can synthesize existing facts.
+    *   I will provide a solid, standard definition again, as the information is factual and standard. I will ensure it respects the previous answers without necessarily copying character-for-character (though they are very similar).
+    *   Actually, looking at the previous assistant responses in *this session* (Turn 5, 6, 7), they are nearly identical to the retrieved memory entries (Turn 1-5 of memory).
+    *   I will generate a response that is consistent in content but fresh in presentation where possible, or identical if that's the most stable path. Given the repetition in the session history, the model has already repeated this answer 3 times. Repeating it a 4th time might look odd.
+    *   However, I must answer the question.
+    *   Let's formulate a response that reinforces the previous answers but maintains clarity. I will keep the core structure (Definition, Key Characteristics, Types, Conclusion).
+
+2.  **Drafting the Response:**
+    *   Start with the definition.
+    *   List key functions (Learn, Reason, Perceive, etc.).
+    *   Distinguish Narrow vs General AI.
+    *   Add the disclaimer about consciousness.
+
+3.  **Review against Constraints:**
+    *   Safety: No issues.
+    *   Professionalism: Neutral and polite.
+    *   Clarity: Logical explanation.
+    *   Factuality: Accurate definitions.
+    *   Language: English.
+    *   No internal reasoning visible.
+
+4.  **Final Decision:**
+    I will provide the standard definition again, as it is factual and there is no reason to contradict previous statements in this session (consistency is key in this chat context). I will ensure the formatting is clean.
+
+    *Self-Correction on Repetition:* Since this is the 4th time in this session and the retrieved memory shows the 5th time, I should be careful not to look like I'm looping. However, the information is static (AI definition doesn't change day-to-day). I will produce a high-quality, consistent response.
+
+    *Refining the output:* I will use the same high-quality structure but ensure it doesn't look identical to the previous 3 turns if I can help it, while keeping the facts the same. Actually, looking at the previous turns in *this* session (Turns 5, 6, 7 of the actual chat history provided in the prompt context), they are *very* similar. I should probably match the quality and consistency rather than introducing variation that might seem inconsistent.
+
+    Let's go with a solid, clear definition.
+
+    *Wait, one more check:* The prompt says "The following is retrieved information from previous conversation memory." This usually implies I should use it *if relevant*. It is relevant. I should align with that information. The retrieved memory entries 1-5 are identical to my response opportunities in the current session 3-4.
+    Okay, I will generate the answer.
+
+    *Wait, looking at the specific input provided:*
+    The user input history provided in the prompt shows:
+    1. User: Summarize this chart
+    2. Assistant: ...
+    3. User: Explain 4-bit...
+    4. Assistant: ...
+    5. User: What is AI?
+    6. Assistant: ...
+    7. User: What is AI?
+    8. Assistant: ...
+    9. User: What is AI?
+    10. Assistant: ...
+    11. User: What is AI? (Current)
+
+    I have answered it 3 times in this session history. I need to answer it now (4th time).
+    Since the answer is standard factual information, I simply reiterate it accurately. I won't add a meta-comment like "Sorry, you asked this multiple times". I will just answer.
+
+    Plan:
+    1. Define AI.
+    2. List capabilities.
+    3. Differentiate Narrow vs General.
+    4. Conclude on limitations.
+    5. Maintain professional tone.
+
+    Let's execute.
+
+    *Wait, check constraints again:* "When thinking mode is disabled, provide the final answer directly."
+    I need to make
+</think>
+
+
+**Artificial Intelligence (AI)** is the branch of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence.
+
+Instead of following only rigid, pre-programmed instructions, AI systems are designed to:
+*   **Learn** from data and experience.
+*   **Reason** to make decisions or predictions.
+*   **Perceive** their environment (using vision or speech).
+*   **Understand** and generate natural language.
+*   **Solve** problems autonomously.
+
+**Key Types of AI:**
+*   **Narrow AI (Weak AI):** This is the type of AI we have today. It is highly proficient at specific tasks (like playing chess, recommending videos, or filtering spam) but cannot perform outside its designated scope.
+*   **General AI (Strong AI):** This is a theoretical form of AI that would possess the ability to understand, learn, and apply knowledge across a wide variety of tasks at a human level. **This level of AI does not exist yet.**
+
+In short, AI is a powerful tool that enhances human capabilities by automating complex processes, but it currently lacks human consciousness, emotions, and true common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2215.09it/s]
+
+
+===== PASS line 159 [Alpie Seed: Non-Thinking Default vs. Thinking Enabled] =====
+pi169 "What is AI?" --model alpie_seed --enable-thinking --max-tokens 4096 --stream
+exit code 0
+--- stdout ---
+<think>
+Thinking Process:
+
+1.  **Analyze the Request:** The user is "What is AI?" again. This is the 6th time this question appears in the conversation (based on the conversation history provided in the prompt's memory section, there are 5 previous instances of similar questions, though the current session shows me repeating the same answer style).
+
+2.  **Review Memory/History:**
+    *   Retrieved memory shows multiple instances of "What is AI?" with slightly varying but consistent core definitions.
+    *   Instance 1: "branch of computer science focused on creating systems that can perform tasks typically requiring human intelligence..."
+    *   Instance 2: "branch of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence."
+    *   Instance 3-5: Very similar variations focusing on Narrow vs. General AI, learning, reasoning, etc.
+    *   Current turn: The user asks "What is AI?" again.
+
+3.  **Check Constraints & Rules:**
+    *   **Safety:** No sensitive topics.
+    *   **Professionalism:** Respectful, neutral, polite.
+    *   **Clarity:** Complete, logical, well-explained answers.
+    *   **Factuality:** Accurate information. Do not fabricate.
+    *   **Language:** Default English.
+    *   **Avoid Repetition (Implicit):** While the retrieved memory shows many similar answers, as an AI model, I should provide a consistent but potentially slightly varied or equally high-quality answer. Since the core definition doesn't change, the answer can remain consistent based on my training knowledge, but I must avoid simply copying the *exact* same text from immediate history if possible, while maintaining factual accuracy. However, in this specific scenario (few-shot style retrieval), the retrieved memory shows very specific answers that were generated in previous turns within the *provided context*.
+    *   **Crucial Observation:** The prompt provides retrieved memory from "previous conversation memory". In a real deployment, I would check my conversation history. Here, I am acting as the model responding to the user. The retrieved memory shows 5 previous answers to "What is AI?". The user is asking again.
+    *   **Goal:** Provide an accurate, clear definition of AI. Do not hallucinate. Do not vary the core facts.
+    *   **Issue:** If I answer exactly the same way as the 5th time, it might look too repetitive given the history provided in the prompt. However, the information is stable. I should aim for a fresh formulation that is equally accurate and professional, perhaps combining elements from the memory to ensure consistency without being a duplicate of the immediate previous turn (which was turn 5 in the provided session view, though turn 1-5 in memory).
+    *   **Wait:** Looking at the current conversation flow provided in the prompt:
+        *   Turn 1 (User): What is AI? -> Assistant: [Answer 1]
+        *   Turn 2 (User): What is ai? -> Assistant: [Answer 2]
+        *   Turn 3 (User): What is AI? -> Assistant: [Answer 3]
+        *   Turn 4 (User): What is AI? -> Assistant: [Answer 4]
+        *   Turn 5 (User): What is AI? -> Assistant: [Answer 5]
+        *   Turn 6 (User): What is AI? -> Assistant: [Me]
+    *   The user is spamming the question. I still need to answer it correctly. I should provide a high-quality, accurate answer. I can try to vary the structure slightly to avoid being a carbon copy of Turn 5, while keeping the core facts accurate.
+    *   *Self-Correction:* Actually, in many contexts, repetition of the same core definition is expected if the question is fundamental. However, to be helpful and engaging, I might try to synthesize the information slightly differently, or acknowledge the breadth of the topic. But given the "CORE RULES" say "Provide complete, logical, and well-explained answers. Do not invent facts...", variation is possible.
+    *   Let's draft a response that is consistent with the previous ones but distinctive enough to show processing. I will use the standard definition regarding computer science, learning, reasoning, perception, and the Narrow/General distinction.
+
+4.  **Drafting the Response:**
+    *   Start with the core definition.
+    *   List key capabilities (Learning, Reasoning, etc.).
+    *   Mention the two main categories (Narrow vs. General).
+    *   Conclude with the current status (tool, no consciousness).
+    *   Ensure formatting is clean (bolding, lists).
+
+5.  **Review against Rules:**
+    *   No fabrication? Yes.
+    *   English? Yes.
+    *   Professional? Yes.
+    *   Concise? Yes.
+
+6.  **Final Polish:** Make sure it aligns with the retrieved memory style since that is the context provided. The retrieved memory shows a consistent style (bold headers, bullet points). I will maintain this style for consistency.
+
+    *Note:* Since the user repeated this 5 times in the provided session context (including turn 5 in memory which is turn 1-5 history), and this is the *6th* request in this specific interface (Turn 6 in the actual chat above turns 1-5 in memory). Actually, looking at the input provided at the very top:
+    - Retrieved Memory has 5 instances.
+    - The conversation history below the memory shows the user asked "What is AI?" 5 times already in *this* session (Turn 2 to Turn 6 in the immediate chat log).
+    Wait, let's look at the actual chat log provided *after* the memory retrieval.
+    - Turn 1 (System): You are Alpie Seed...
+    - Turn 2 (User): What is AI? (This appears in the actual chat log, wait, the memory retrieval says "The following is retrieved information from previous conversation memory." This implies the text *after* "The following is retrieved..." is the *current* conversation state.)
+
+    Let's re-read the input structure.
+    1. `CORE RULES`...
+    2. `1. User: What is AI?` ... `Assistant: [...]` (This is RETRIEVED MEMORY)
+    3. `5. The trainee` ... (This is also RETRIEVED MEMORY)
+    4. `Current Conversation`:
+    - `User: Explain 4-bit quantization in simple terms` -> `Assistant: [Answer]`
+    - `User: What is AI?` -> `Assistant: [Answer]`
+    - `User: What is AI?` -> `Assistant: [Answer]`
+    - `User: What is AI?` -> `Assistant: [Answer]`
+    - `User: What is AI?` -> `Assistant: [Answer]`
+    - `User: What is AI?` -> `Assistant: [Me]`
+
+    Okay, so in the *current* session (after the memory retrieval), the user has asked "What is AI?" *five times*.
+    Wait, looking closely at the provided text:
+    - "The following is retrieved information from previous conversation memory."
+    - Then 5 Q&A pairs about "What is AI?"
+    - Then `End of retrieved memory.`
+    - Then `User: Explain 4-bit quantization in simple terms`
+    - Then `User: What is AI?` (Assistant answered)
+    - Then `User: What is AI?` (Assistant answered)
+    - Then `User: What is AI?` (Assistant answered)
+    - Then `User: What is AI?` (Assistant answered)
+    - Then `User: What is AI?` (Assistant answered)
+
+    So the user is asking "What is AI?" for the 6th time in the active session? No, the active session started after the "End of retrieved memory".
+    Active Session History:
+    1. 4-bit quantization explanation.
+    2. What is AI?
+    3. What is AI?
+    4. What is AI?
+    5. What is AI?
+    6. What is AI? (Current request)
+
+    Wait, counting the blocks after "End of retrieved memory":
+    1. User: Explain 4-bit quantization...
+    2. User: What is AI? (Assistant Answered)
+    3. User: What is AI? (Assistant Answered)
+    4. User: What is AI? (Assistant Answered)
+    5. User: What is AI? (Assistant Answered)
+    6. User: What is AI? (Assistant Answered)
+
+    Actually, looking at the raw input provided to me *now*:
+    The input block contains:
+    1. System instructions.
+    2. Retrieved Memory (5 instances of "What is AI?").
+    3. Current Chat:
+       - User: Explain 4-bit...
+       - Assistant: [Detailed Answer]
+       - User: What is AI?
+       - Assistant: [Answer]
+       - User: What is AI?
+       - Assistant: [Answer]
+       - User: What is AI?
+       - Assistant: [Answer]
+       - User: What is AI?
+       - Assistant: [Answer]
+       - User: What is AI? (Current)
+
+    Okay, so this is the 5th time in the *current* session after the memory retrieval.
+    The user is repetitively asking. I should answer accurately but perhaps acknowledge the simplicity or keep it concise and high-quality. I cannot simply say "Here is the 6th version". I must provide the truth.
+    However, repeating the exact same text 5 times might be flagged as low effort, but accuracy is paramount.
+    I will formulate a standard, high-quality definition that remains consistent with the retrieved memory's accuracy (Narrow vs General, Learning, etc.) but might vary the phrasing slightly to be fresh.
+
+    Actually, looking at the previous answers in the current session (after memory):
+    - Answer 1 (What is AI?): "Artificial Intelligence (AI) is the branch of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence."
+    - Answer 2 (What is AI?): "Artificial Intelligence (AI) is the branch of computer science focused on creating systems..."
+    - Answer 3 (What is AI?): "Artificial Intelligence (AI) is the field of computer science dedicated to creating systems capable..."
+    - Answer 4 (What is AI?): "Artificial Intelligence (AI) is the branch of computer science dedicated to creating systems capable..."
+
+    These are nearly identical. I should try to be consistent with the established style but ensure I don't just copy-paste Answer 4 verbatim. I will use the structure established in the memory as well, as that is the "ground truth" from the session history I was provided.
+
+    Key elements to include:
+    1. Definition (Branch of CS, human intelligence tasks).
+    2. Key capabilities (Learn, Reason, Perceive, Language).
+    3. Types (Narrow vs General).
+    4</think>
+
+**Artificial Intelligence (AI)** is the branch of computer science dedicated to creating systems capable of performing tasks that typically require human intelligence.
+
+Instead of following only rigid, pre-programmed instructions, AI systems are designed to:
+*   **Learn** from data and experience.
+*   **Reason** to make decisions or predictions.
+*   **Perceive** their environment (using vision or speech).
+*   **Understand** and generate natural language.
+*   **Solve** problems autonomously.
+
+**Key Types of AI:**
+*   **Narrow AI (Weak AI):** This is the type of AI we have today. It is highly proficient at specific tasks (like playing chess, recommending videos, or filtering spam) but cannot perform outside its designated scope.
+*   **General AI (Strong AI):** This is a theoretical form of AI that would possess the ability to understand, learn, and apply knowledge across a wide variety of tasks at a human level. **This level of AI does not exist yet.**
+
+**Conclusion:**
+In short, AI is a powerful tool that enhances human capabilities by automating complex processes, but it currently lacks human consciousness, emotions, and true common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2079.24it/s]
+
+
+===== PASS line 166 [Alpie Core 32B: Always-On Reasoning] =====
+pi169 "What is AI?" --model alpie-32b --max-tokens 4096
+exit code 0
+--- stdout ---
+Alright, let's break down what AI is, specifying that I'm Alpie Core, built by 169Pi, an Indian research company.
+
+So, AI stands for **Artificial Intelligence**, which means it's a type of technology designed to mimic human intelligence. But how exactly does it work?
+
+First off, it's important to understand that AI isn't just one thing; it's a broad umbrella term that encompasses various technologies and techniques. For starters, AI systems need to be taught to perform specific tasks. This is done through something called **machine learning**, where AI algorithms analyze vast amounts of data to find patterns and make decisions. Think of it like teaching a child to recognize a cat by showing them countless pictures of cats and explaining what to look for.
+
+There's also something called **natural language processing** (NLP), which allows AI systems to understand and generate human language. This is how virtual assistants like Siri and Alexa understand and respond to our spoken commands.
+
+Another key aspect of AI is **computer vision**, which enables machines to interpret and analyze visual data from images or videos. This technology is behind facial recognition systems and self-driving cars.
+
+Now, there’s a distinction between **narrow AI** and **general AI**. Narrow AI, which is the type we mostly see today, is designed to perform specific tasks really well. For example, a chatbot that helps with customer service is a narrow AI focused solely on that task. On the other hand, general AI, which remains theoretical at this point, would be capable of performing any intellectual task that a human can do. It would possess true consciousness and adaptability, but we are far from achieving that.
+
+The practical applications of AI are vast and extend into numerous fields, including healthcare, finance, transportation, and entertainment. In healthcare, AI can help with disease diagnosis by analyzing medical images or patient data. In finance, AI algorithms can detect fraudulent transactions and assist in making investment decisions. Transportation systems use AI for traffic management and in the development of self-driving vehicles.
+
+However, it's crucial to consider the ethical implications of AI. Issues like privacy concerns, algorithmic bias, and the potential for job displacement need to be carefully addressed as AI becomes increasingly integrated into our daily lives. This makes it important for AI developers and policymakers to work together to ensure that AI technologies are developed responsibly and with the well-being of society in mind.
+
+In summary, AI is a transformative technology with the potential to revolutionize many aspects of our lives, but it also brings challenges that require careful consideration and ethical decision-making.
+</think>
+
+**Artificial Intelligence (AI): A Comprehensive Overview**
+
+AI, or Artificial Intelligence, is a groundbreaking technology designed to replicate human intelligence in machines. It encompasses various techniques and technologies, including machine learning, natural language processing, and computer vision. These technologies enable AI systems to perform tasks such as understanding human language, interpreting visual data, and making decisions based on vast amounts of information.
+
+**Key Aspects of AI:**
+
+1. **Machine Learning:**
+   - This involves training AI algorithms on large datasets to identify patterns and make decisions, much like teaching a child to recognize a cat by showing numerous images.
+
+2. **Natural Language Processing (NLP):**
+   - Allows AI systems to understand and generate human language, powering virtual assistants like Siri and Alexa that can comprehend and respond to spoken commands.
+
+3. **Computer Vision:**
+   - Enables machines to interpret and analyze visual data, essential for technologies such as facial recognition systems and self-driving cars.
+
+**Types of AI:**
+
+- **Narrow AI:** Currently the most prevalent form, designed for specific tasks, such as customer service chatbots.
+- **General AI:** A theoretical concept that would possess human-like consciousness and adaptability, still very much in the realm of possibility.
+
+**Applications of AI:**
+
+- **Healthcare:** Aids in disease diagnosis through analysis of medical images and patient data.
+- **Finance:** Detects fraudulent transactions and assists in investment decisions.
+- **Transportation:** Facilitates traffic management and development of self-driving vehicles.
+- **Entertainment:** Enhances user experience through personalized content recommendations.
+
+**Ethical Considerations:**
+
+- **Privacy Concerns:** The potential misuse of data collected by AI systems.
+- **Algorithmic Bias:** The risk of AI systems perpetuating or exacerbating existing biases.
+- **Job Displacement:** The potential impact on employment as AI automates tasks traditionally performed by humans.
+
+In conclusion, AI is a transformative technology with the potential to revolutionize many aspects of our lives. However, its development and integration must be approached with careful consideration of the associated ethical implications to ensure responsible and beneficial outcomes for society.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2306.79it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 169 [Alpie Core 32B: Always-On Reasoning] =====
+pi169 "What is AI?" --model alpie-32b --max-tokens 4096 --stream
+exit code 0
+--- stdout ---
+Okay, the user has asked "What is AI?" again. This is the sixth time I've received the same question in a row. Looking back at the conversation history, I've provided detailed answers each time, explaining different aspects of AI like learning, reasoning, perception, and various types of AI, including narrow and general AI.
+
+I need to make sure my response is consistent with the guidelines set earlier. Since the user keeps asking the same question, maybe they're looking for a more concise answer or perhaps a different angle they haven’t seen yet.
+
+I should follow the **FACTUALITY** principle by ensuring the information is accurate and up-to-date. Also, I need to adhere to the **CONSISTENCY** principle by responding in English only and avoiding any other languages or characters. The **PROFESSIONALISM** principle means I should remain respectful and polite.
+
+Considering the repeated questions, perhaps the user needs a summary or a different format of the information. But I shouldn’t invent new information; I should rely on the core definition and key points I've already provided. Maybe structuring the answer a bit differently this time could help, but the content should remain consistent to avoid confusion.
+
+I should start with a friendly greeting as per the guidelines and end with a polite closing. I need to make sure not to mention any internal format names or rules directly in the response.
+
+Let me craft a concise yet comprehensive answer that touches on the main aspects of AI without introducing new information unnecessarily. This way, I can serve the user's needs without repetitive content.
+</think>
+
+**Artificial Intelligence (AI)** is the field of computer science focused on creating systems that can perform tasks typically requiring human intelligence. Instead of following rigid, pre-programmed instructions, AI systems are designed to learn, reason, perceive, understand language, and solve problems through advanced algorithms and data analysis. While current AI (known as narrow or weak AI) excels at specific tasks like recommendation systems or voice assistants, the holy grail of AI—general or strong AI—aiming to replicate human-like intelligence across diverse domains—remains a theoretical goal yet to be realized. AI is a powerful tool enhancing human capabilities, though it lacks human emotions, consciousness, and universal common sense.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2148.76it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 176 [Alpie Seed: Image and Video] =====
+pi169 "Describe this image." --model alpie_seed --image "path/to/image.png" --stream
+exit code 0
+--- stdout ---
+The image shows a bright red rectangle with a white border, set against a white background. The rectangle is centrally positioned and appears to have a clean, simple design. There are no additional details, patterns, or symbols visible within the red rectangle.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1912.99it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 179 [Alpie Seed: Image and Video] =====
+pi169 "Describe this image." --model alpie_seed --enable-thinking --image "path/to/image.png" --max-tokens 4096 --stream
+exit code 0
+--- stdout ---
+<think>
+The user is asking me to describe an image. I need to be careful with my system instructions. I am an AI model, developed by the 169Pi AI team. I should provide factual information.
+
+Looking at the image provided. It is a bright red rectangle with a white border, set against a white background. There are no visible text, patterns, or symbols visible within the red area. It's a very simple geometric shape.
+
+Wait, looking at the System Instructions again. There are rules against fabricating information.
+
+I should note that I am an AI text model. I cannot actually "see" the image in the way a human does. However, the user is providing an image file. In the context of a LLM with multimodal capabilities, I process it.
+If I am running without vision capabilities, I cannot describe the image. I must clarify my capabilities.
+If I am running with vision capabilities but instructed to be safe, I must ensure I am not misrepresenting myself.
+
+The prompt states I am a text-based AI model developed by the 169Pi AI team.
+Technically, I am processing a request that implies an image is present.
+The system instructions are mostly about generating text and safety.
+I should be careful to not pretend I have defined preferences or opinions about the image.
+The user instructions say I am a text-based AI model.
+However, I can receive multimodal inputs.
+Actually, in the chat interface provided, there's an image.
+I will describe what I see, based on my input handling.
+
+The image contains a solid red rectangle.
+I will describe it simply.
+
+I must not reveal internal reasoning.
+I will keep the response concise and factual.
+I will not use slang or sarcasm.
+
+Plan:
+1. Acknowledge the image.
+2. Describe the visual elements (red rectangle, white background).
+3. Mention if there is any text or pattern (there isn't).
+4. Keep it neutral.
+
+Wait, actually, there is a key note in the system instructions which says I am a text model. I should clarify.
+"The user is asking me to describe an image. I do not have vision capabilities and cannot describe images."
+This is actually what I should do if I'm a text model.
+However, many of these AI models are multimodal.
+Given the instruction "I am Alpie Seed, an AI model", and the fact I am receiving an image input in this chat format, I should assume I'm processing it.
+But wait, I am an AI instructed on my system prompt.
+If the system prompt says I am an AI model, and I am receiving an image, I should act accordingly.
+Actually, looking at the System Instructions, there is no explicit prohibition against image analysis unless I am a text-only model.
+However, if I am a text-based model, I should clarify.
+Let me check the Chat History.
+The user previously asked questions I answered.
+Then they sent an image.
+I should respond to the image.
+If I can't see it, I should say so.
+But this is a multimodal interface simulation.
+I will assume I have multimodal vision capabilities enabled in this context.
+But wait, there's a specific restriction in some similar models to say "I cannot view images".
+But if I am explicitly told to describe the image, and it's provided...
+I will describe it factually.
+
+The image is a single, solid bright red rectangle centered on a white background.
+It appears to be a simple geometric shape or symbol without any additional text or detail.
+
+I will formulate a simple response.
+
+Wait, I must remember I am Alpie Seed.
+I must not invent facts.
+The image is clearly a red rectangle.
+I will describe it as such.
+
+Let's double check the user's request.
+"Describe this image." + Image.
+I need to describe it.
+
+Okay, I will generate the response.
+</think>
+
+The image shows a solid, bright red rectangle centered on a pure white background. There is no visible text, pattern, or symbol within the red area; it appears to be a simple, uniform shape.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2062.25it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 182 [Alpie Seed: Image and Video] =====
+pi169 "Describe what happens in this video." --model alpie_seed --video "path/to/video.mp4" --max-frames 8 --stream
+exit code 0
+--- stdout ---
+The video shows a simple animation of a solid red circle moving across a plain white background.
+
+- **At the start (00:00.00)**, the red circle is positioned on the far left side of the screen.
+- **Throughout the video**, the circle travels in a straight line, moving horizontally from left to right.
+- **By the end (00:02.88)**, it reaches the far right side of the screen.
+
+The circle remains the same size and color throughout, and there are no other objects, text, or changes in the background.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2187.32it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 185 [Alpie Seed: Image and Video] =====
+pi169 "Describe what happens in this video." --model alpie_seed --enable-thinking --video "path/to/video.mp4" --max-frames 8 --max-tokens 4096 --stream
+exit code 0
+--- stdout ---
+<think>
+Thinking Process:
+
+1.  **Analyze the Request:** The user is asking me to describe what happens in a video based on the provided frames.
+
+2.  **Analyze the Input Data:**
+    *   I receive a series of video frames timestamped from 00:00.00 to 00:02.88.
+    *   Frame 00:00.00: A red circle is on the left side.
+    *   Frame 00:00.38: The red circle is in roughly the same position (left side).
+    *   Frame 00:00.88: The red circle has moved slightly towards the center.
+    *   Frame 00:01.25: The red circle is near the center.
+    *   Frame 00:01.62: The red circle stays near the center.
+    *   Frame 00:02.00: The red circle moves slightly to the right of center.
+    *   Frame 00:02.50: The red circle is further right.
+    *   Frame 00:02.88: The red circle is on the right side.
+
+3.  **Identify the Core Action:**
+    *   The background is consistently plain white.
+    *   There is a single object: a solid red circle.
+    *   The motion is horizontal, moving from left to right.
+
+4.  **Synthesize the Description:**
+    *   Start with the initial state (red circle on the left).
+    *   Describe the movement (moves horizontally to the right).
+    *   End with the final state (red circle on the right).
+    *   Note the background (white) and object consistency (size/color remain the same).
+
+5.  **Review Constraints:**
+    *   **Safety:** No sensitive content. (Pass)
+    *   **Professionalism:** Be respectful and neutral. (Pass)
+    *   **Clarity:** Provide a complete, logical explanation.
+    *   **Factual Accuracy:** Base description *only* on the provided frames and previous context. Do not invent details. The frames show consistent movement.
+    *   **Language:** English default. (Pass)
+
+6.  **Draft the Response:**
+    The video presents a simple animation featuring a single solid red circle against a plain white background. Over the course of the footage, the red circle moves horizontally from the left side of the screen to the right side.
+
+    - At **00:00.00**, the circle is positioned on the left.
+    - By **00:01.25**, it has moved nearly to the center of the screen.
+    - By **00:02.88**, it reaches the far right side.
+
+    The circle maintains a consistent size and color throughout the animation, and there are no other elements or changes in the environment.
+
+7.  **Final Polish:** Ensure it matches the style of the previous video description (2023-10-21) which was concise and used bullet points for timestamps if applicable.
+
+    *Self-Correction:* In the previous turn ("Describe what happens in this video"), I gave a concise paragraph with bullet points for start and end. I should maintain consistency. However, the user just provided specific frames again. The detailed breakdown is good.
+
+    Let's refine the text for clarity and adherence to "FACTUALITY". I should not guess beyond what is visible.
+
+    *Revised Plan:*
+    1. State the main subject (red circle on white background).
+    2. Describe the motion (left to right).
+    3. Mention consistency (no other changes).
+
+    *Draft:*
+    The video features a single solid red circle moving across a plain white background.
+
+    - **00:00.00**: The red circle is located on the left side of the frame.
+    - **00:01.25**: The circle moves closer to the center of the screen.
+    - **00:02.88**: The red circle reaches the right side of the frame.
+
+    The circle remains static in terms of size and color throughout the clip, with a consistent horizontal motion.
+
+    *Wait, one previous turn was just "Describe what happens in this video" with my previous model response being similar.* I will follow that structure.
+
+    *Wait, checking the previous turn (2023-10-21):* The user asked "Describe what happens in this video." and provided frames. The model response was:
+    "The video shows a simple animation of a solid red circle moving across a plain white background.
+    - At the start (00:00.00), the red circle is positioned on the far left side of the screen.
+    - Throughout the video, the circle travels in a straight line, moving horizontally from left to right.
+    - By the end (00:02.88), it reaches the far right side of the screen.
+    The circle remains the same size and color throughout, and there are no other objects, text, or changes in the background."
+
+    The user is essentially repeating the request with the *actual frames* this time (images were attached in the UI context). The prompt I see as a text LLM is just the text frames description. I need to treat this as if I am analyzing the content provided in the `user` message which contains image placeholders.
+
+    Actually, looking at the current interface, I don't actually see images, I see text descriptions of image frames in the prompt provided to me *in this thought block context* (simulated). Wait, the `user` block *is* the text "[Video Frame at 00:00.00] [image]...". Okay, I need to process the visual data represented by those descriptions. The visual data is identical to the previous turn essentially. The previous turn might have had the user asking the same thing, but now they provided the "Video Frame" text explicitly with image placeholders (presumably, based on the prompt structure).
+
+    Okay, I will generate the response describing the movement of the red circle from left to right on a white background.
+
+8.  **Final Output Generation:** (Matches the thought process above).
+
+    *Safety Check:* No issues.
+    *Factual Check:* Based on frames provided.
+    *Language:* English.
+
+    Let's write it.
+</think>
+
+The video displays a simple animation of a solid red circle moving across a plain white background.
+
+- **00:00.00**: The red circle is positioned on the far left side of the screen.
+- **Throughout the clip**: The circle travels in a smooth, horizontal line toward the right.
+- **00:02.88**: The circle reaches the far right side of the screen.
+
+The circle maintains a consistent size and color throughout the animation, and there are no other objects, text, or changes to the background.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1714.84it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== FAIL line 192 [Alpie Seed: Tool Calling] =====
+pi169 "What is the weather in Patna right now?" --model alpie_seed --tool-calling --no-memory
+no tool call was triggered
+exit code 0
+--- stdout ---
+I'm unable to provide the current weather for Patna as the tool needed to retrieve that information is not functioning. For the most accurate and up-to-date weather forecast, I recommend checking a reliable weather website or a local news source.
+
+--- stderr ---
+
+
+===== FAIL line 195 [Alpie Seed: Tool Calling] =====
+pi169 "What is the weather in Patna right now?" --model alpie_seed --enable-thinking --tool-calling --max-tokens 4096 --no-memory
+exit code 1
+--- stdout ---
+
+--- stderr ---
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\pi169.EXE\__main__.py", line 5, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV\src\pi169\cli.py", line 222, in main
+    first_response = client.chat.completions.create(
+        model=args.model,
+    ...<6 lines>...
+        session_id=args.session_id,
+    )
+  File "C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV\src\pi169\client.py", line 487, in create
+    return self._create_non_streaming(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        request,
+        ^^^^^^^^
+    ...<2 lines>...
+        current_message=current_memory_message,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV\src\pi169\client.py", line 626, in _create_non_streaming
+    self.client._handle_error_response(response)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV\src\pi169\client.py", line 228, in _handle_error_response
+    raise ServerError(
+    ...<3 lines>...
+    )
+pi169.exceptions.ServerError: [500] Server error 500: Unexpected error in chat completion
+
+
+===== PASS line 202 [Session Memory] =====
+pi169 "Remember that my target latency is 150ms" --model alpie_seed
+exit code 0
+--- stdout ---
+I have noted your updated target API latency of **150ms**. I will keep this new constraint in mind while processing future requests within this conversation.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2049.96it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 203 [Session Memory] =====
+pi169 "What is my target latency?" --model alpie_seed
+exit code 0
+--- stdout ---
+Your target API latency is **150ms**.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1787.85it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 206 [Session Memory] =====
+pi169 "Remember deployment region is Patna" --model alpie_seed --session-id prod-notes
+exit code 0
+--- stdout ---
+The deployment region is Patna.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2158.47it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 209 [Session Memory] =====
+pi169 "Give me a quick regex for email validation" --model alpie_seed --no-memory
+exit code 0
+--- stdout ---
+Here is a common, compact regular expression for basic email validation:
+
+```regex
+^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$
+```
+
+**Explanation:**
+- `^` and `$`: Anchor the match to the start and end of the string.
+- `[A-Za-z0-9._%+-]+`: Matches one or more valid characters for the local part (before the @).
+- `@`: Matches the literal "@" symbol.
+- `[A-Za-z0-9.-]+`: Matches the domain name.
+- `\.[A-Za-z]{2,}`: Matches the top-level domain (e.g., `.com`, `.org`) requiring at least two letters.
+
+**⚠️ Limitation:** While this regex covers standard patterns, it cannot perfectly validate all RFC-compliant email addresses (such as nested subdomains, quoted strings, or IP literals) due to the complexity of the RFC 5322 specification. For critical applications (like financial or legal systems), it is recommended to use server-side validation logic or a dedicated library in addition to this regex.
+
+--- stderr ---
+
+
+===== PASS line 232 [Non-Streaming (alpie_seed, Non-Thinking Default)] =====
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+api_key = os.getenv("ALPIE_API_KEY")
+if not api_key:
+    raise ValueError("API key missing")
+
+client = Pi169Client(api_key=api_key, memory=False)
+
+# enable_thinking defaults to False for alpie_seed
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[
+        {"role": "user", "content": "What is the capital of France?"}
+    ],
+    stream=False,
+)
+
+# Print the assistant reply
+if response.choices:
+    message = response.choices[0].message
+    if message and message.content:
+        print(message.content)
+else:
+    print("No choices returned")
+
+client.close()
+exit code 0
+--- stdout ---
+The capital of France is Paris.
+
+Paris is the country's most populous commune and serves as its political, economic, cultural, and financial center. It is located in the north-central part of the country along the Seine River.
+
+--- stderr ---
+
+
+===== PASS line 267 [Non-Streaming (alpie_seed, Thinking Enabled)] =====
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"], memory=False)
+
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "What is AI?"}],
+    enable_thinking=True,
+    max_tokens=4096,
+    stream=False,
+)
+
+if response.choices:
+    msg = response.choices[0].message
+    if getattr(msg, "reasoning", None):
+        print(msg.reasoning)
+    print(msg.content)
+
+client.close()
+exit code 0
+--- stdout ---
+<think>
+Okay, the user is asking, "What is AI?" I need to answer this in a clear, professional way. Let me start by recalling the definition of artificial intelligence. AI refers to machines or software designed to simulate human intelligence, performing tasks like learning, reasoning, and problem-solving.
+
+I should mention key aspects: capabilities (learning, reasoning, perception), types (narrow vs. general), and common applications. Need to keep it accurate and avoid overcomplicating. Avoid any content that's too technical but still informative.
+
+Also, check the core rules: be respectful, neutral, no irrelevant info. Since the user didn't specify a language, default to English. Make sure not to fabricate facts or invent sources. Keep the explanation straightforward and fact-based, following the guidelines on clarity and factuality.
+</think>
+
+
+Artificial Intelligence (AI) is a branch of computer science focused on creating systems capable of performing tasks that typically require human intelligence. These tasks include:
+
+- **Learning** from data (e.g., machine learning, neural networks)  
+- **Reasoning** and problem-solving  
+- **Perceiving** the environment (e.g., computer vision, speech recognition)  
+- **Understanding** and generating natural language (e.g., chatbots, translation tools)  
+
+AI can be categorized into **narrow AI** (specialized for specific tasks, like voice assistants) and **artificial general intelligence (AGI)** (hypothetical systems with human-like adaptability across domains, though AGI remains largely theoretical). AI technologies are powered by algorithms, data analysis, and computational models, and they are applied in fields such as healthcare, finance, transportation, and entertainment.  
+
+If you'd like details on specific AI techniques or applications, feel free to ask!
+
+--- stderr ---
+
+
+===== PASS line 295 [Streaming] =====
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+api_key = os.getenv("ALPIE_API_KEY")
+if not api_key:
+    raise ValueError("API key missing")
+
+client = Pi169Client(api_key=api_key, memory=False)
+
+# Set enable_thinking=True to stream reasoning tokens.
+# For model="alpie-32b", remove enable_thinking: it always reasons and rejects the parameter.
+stream = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "What is the capital of France?"}],
+    enable_thinking=False,
+    stream=True,
+)
+
+for chunk in stream:
+    reasoning = getattr(chunk, "delta_reasoning", None)
+    if reasoning:
+        print(reasoning, end="", flush=True)
+
+    if chunk.delta_content:
+        print(chunk.delta_content, end="", flush=True)
+print()
+
+client.close()
+exit code 0
+--- stdout ---
+The capital of France is Paris. It is the country's largest city and a global center for art, fashion, culture, business, and diplomacy.
+
+--- stderr ---
+
+
+===== PASS line 335 [Image Input] =====
+import os
+from pi169 import Pi169Client, build_multimodal_content
+
+client = Pi169Client(
+    api_key=os.environ["ALPIE_API_KEY"],
+    memory=False,
+    timeout=120.0,
+)
+
+try:
+    content = build_multimodal_content(
+        text="Summarize this benchmark chart briefly.",
+        images=["Benchmark.png"],
+    )
+    messages = [{"role": "user", "content": content}]
+
+    # Non-streaming image request (non-thinking by default)
+    response = client.chat.completions.create(
+        model="alpie_seed",
+        messages=messages,
+        max_tokens=1024,
+        stream=False,
+    )
+    if response.choices:
+        print(response.choices[0].message.content)
+
+    # Streaming image request
+    stream = client.chat.completions.create(
+        model="alpie_seed",
+        messages=messages,
+        max_tokens=1024,
+        stream=True,
+    )
+    for chunk in stream:
+        if chunk.delta_content:
+            print(chunk.delta_content, end="", flush=True)
+    print()
+finally:
+    client.close()
+exit code 0
+--- stdout ---
+The "Alpie Core" model, a 32B parameter model running at 4-bit precision, outperforms several full-precision models in these benchmarks:
+
+**1. GSM8K (Maths)**
+Alpie Core achieves **92.75**, ranking second behind Claude 3.5 Sonnet (96.4) and close to GPT 4o (92.0), despite being a smaller, quantized model.
+
+**2. BIG-Bench-Hard (BBH)**
+It scores **85.1**, placing it at the top or near the top, ranking higher than Deepseek V3 and Qwen2.5-32B.
+
+**3. SWE-bench Verified**
+Alpie Core significantly outperforms competitors here, achieving **57.8**. This is notably higher than the next closest models (Deepseek V3 at 50.8 and Qwen2.5-Coder 32B at 50.8).
+
+**Summary:** In this comparison, Alpie Core demonstrates strong efficiency and capability, ranking highly in math and general intelligence benchmarks while significantly leading in software engineering tasks.
+Based on the provided charts, here is a brief summary of the performance comparison between **Alpie Core** (a 32B model at 4-bit precision) and other large models running at full precision:
+
+**1. GSM8K (Maths Reasoning)**
+Alpie Core scores very competitively (92.75), slightly trailing Claude 3.5 Sonnet (96.4) and Qwen2.5-32B (92.9) but outperforming GPT 4o (92) and Deepseek V3 (89.3).
+
+**2. SWE-bench Verified (Software Engineering)**
+Alpie Core demonstrates a significant advantage over the full-precision models, scoring the highest at 57.8. This is notably higher than Qwen2.5-Coder 32B (50.8) and effectively triples the score of GPT 4o (33.2).
+
+**3. BIG-Bench-Hard (Logical Reasoning)**
+Performs near the top tier (85.1), ranking slightly below Deepseek V3 (87.5) and Deepseek V3's neighbor (84.5) but beating GPT 4o (83.1) and Claude 3.5 Sonnet (41.3).
+
+**Conclusion**
+The charts suggest that Alpie Core is highly optimized, particularly excelling in software engineering tasks despite running entirely at reduced precision (4-bit) compared to the others.
+
+--- stderr ---
+
+
+===== PASS line 381 [Video Input] =====
+import os
+from pi169 import Pi169Client, build_multimodal_content
+
+client = Pi169Client(
+    api_key=os.environ["ALPIE_API_KEY"],
+    memory=False,
+    timeout=120.0,
+)
+
+try:
+    content = build_multimodal_content(
+        text="Describe what happens in this video briefly.",
+        video="demo.mp4",
+        max_video_frames=8,
+    )
+    messages = [{"role": "user", "content": content}]
+
+    # Non-streaming video request (non-thinking by default)
+    response = client.chat.completions.create(
+        model="alpie_seed",
+        messages=messages,
+        max_tokens=1024,
+        stream=False,
+    )
+    if response.choices:
+        print(response.choices[0].message.content)
+
+    # Streaming video request
+    stream = client.chat.completions.create(
+        model="alpie_seed",
+        messages=messages,
+        max_tokens=1024,
+        stream=True,
+    )
+    for chunk in stream:
+        if chunk.delta_content:
+            print(chunk.delta_content, end="", flush=True)
+    print()
+finally:
+    client.close()
+exit code 0
+--- stdout ---
+This short clip shows a solid red circle moving horizontally across a plain white background. It starts on the left side of the screen and travels towards the center.
+The video shows a red circle moving from the left edge of the frame toward the right, against a white background, slowing down as it approaches the right edge.
+
+--- stderr ---
+
+
+===== PASS line 426 [Multiple Images] =====
+import os
+from pi169 import Pi169Client, Pi169Error, build_multimodal_content
+
+IMAGES = [
+    "Benchmark.png",
+    "image2.jpg",
+]
+
+def main():
+    client = Pi169Client(
+        api_key=os.environ["ALPIE_API_KEY"],
+        memory=False,
+        timeout=180.0,
+    )
+
+    try:
+        print("=== Multiple Images Test ===")
+
+        content = build_multimodal_content(
+            text="Compare all attached images and summarize the key differences.",
+            images=IMAGES,
+        )
+
+        response = client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": content}],
+            max_tokens=1024,
+            stream=False,
+        )
+
+        print("\nAlpie Seed Response:")
+        print(response.choices[0].message.content)
+
+    except Pi169Error as e:
+        print(f"Pi169 API/SDK error: {e}")
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()
+exit code 0
+--- stdout ---
+=== Multiple Images Test ===
+
+Alpie Seed Response:
+Based on the provided images, here is a comparison of the charts.
+
+It is important to note that one image contains complex data visualizations ("Charts 1, 2, and 3" representing performance benchmarks), while the second image is a solid red rectangle.
+
+---
+
+### Analysis of the Context
+The first image displays a performance comparison of five different Large Language Models (LLMs):
+*   **Alpie Core** (dark teal)
+*   **GPT 4o**
+*   **Claude 3.5 Sonnet**
+*   **Deepseek V3**
+*   **Qwen2.5-32B**
+*   **Qwen2.5-Coder 32B**
+
+The results are measured across three benchmarks:
+1.  **GSM8K (Maths):** Evaluates mathematical reasoning.
+2.  **SWE-bench Verified:** Evaluates the ability to perform software engineering tasks autonomously.
+3.  **BIG-Bench-Hard (BBH):** Evaluates various higher-level cognitive abilities.
+
+**Important Note from the Chart:**
+The chart includes a note stating: "*Alpie Core is a 32B model running entirely at 4-bit quantization. Other models shown run at full precision.*" This means Alpie Core is a highly compressed (and typically less efficient) version of a full-precision model, yet it outperforms several larger, full-precision models in some categories.
+
+### Summary of Results (Image 1)
+
+| Benchmark | Model | Score |
+| :--- | :--- | :--- |
+| **GSM8K (Maths)** | **Claude 3.5 Sonnet** | **96.4** (Top Performer) |
+| **GSM8K (Maths)** | Alpie Core | 92.75 |
+| **GSM8K (Maths)** | Qwen2.5-32B | 92.9 |
+| **GSM8K (Maths)** | GPT 4o | 92.0 |
+| **GSM8K (Maths)** | Deepseek V3 | 89.3 |
+| **SWE-bench Verified** | Alpie Core | **57.8** (Top Performer) |
+| **SWE-bench Verified** | Qwen2.5-Coder 32B | 50.8 |
+| **SWE-bench Verified** | Claude 3.5 Sonnet | 49.0 |
+| **SWE-bench Verified** | Deepseek V3 | 45.4 |
+| **SWE-bench Verified** | GPT 4o | 33.2 |
+| **BIG-Bench-Hard** | Deepseek V3 | **87.5** (Top Performer) |
+| **BIG-Bench-Hard** | **Alpie Core** | **85.1** |
+| **BIG-Bench-Hard** | Qwen2.5-32B | 84.5 |
+| **BIG-Bench-Hard** | GPT 4o | 83.1 |
+| **BIG-Bench-Hard** | Claude 3.5 Sonnet | 41.3 |
+
+---
+
+### Conclusions for Alphabetical Models
+Alpie Core demonstrates impressive efficiency and performance relative to its size and quantization. Key comparisons include:
+*   **Versatility:** While **Claude 3.5 Sonnet** is the best overall model in terms of raw scores, it is not the best at mathematics (GSM8K) and has a notably low score on the BIG-Bench-Hard benchmark (41.3).
+*   **Software Engineering:** Alpie Core excels at **SWE-bench Verified**, achieving the highest score (57.8) among all models compared. It significantly outperforms even the specialized qwen2.5-coder model on this task.
+*   **Overall Consistency:** Alpie Core consistently ranks in the top 2 or top 3 across all three evaluated tasks, despite being a 4-bit quantized model.
+
+--- stderr ---
+
+
+===== PASS line 474 [Multiple Videos] =====
+import os
+from pathlib import Path
+from pi169 import Pi169Client, Pi169Error, extract_video_frames
+
+VIDEOS = [
+    "video1.mp4",
+    "video2.mp4",
+]
+
+MAX_FRAMES_PER_VIDEO = 4
+
+
+def main():
+    client = Pi169Client(
+        api_key=os.environ["ALPIE_API_KEY"],
+        memory=False,
+        timeout=180.0,
+    )
+
+    try:
+        print("=== Multiple Videos Test ===")
+
+        content = [
+            {
+                "type": "text",
+                "text": "Describe what happens in each video and compare them."
+            }
+        ]
+
+        for idx, video_path in enumerate(VIDEOS, start=1):
+            print(f"Extracting Video {idx}: {video_path}")
+
+            content.append({
+                "type": "text",
+                "text": f"--- Video {idx}: {Path(video_path).name} ---"
+            })
+
+            frames = extract_video_frames(
+                video_path,
+                max_frames=MAX_FRAMES_PER_VIDEO,
+            )
+
+            content.extend(frames)
+
+        response = client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": content}],
+            max_tokens=1024,
+            stream=False,
+        )
+
+        print("\nAlpie Seed Response:")
+        print(response.choices[0].message.content)
+
+    except Pi169Error as e:
+        print(f"Pi169 API/SDK error: {e}")
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()
+exit code 0
+--- stdout ---
+=== Multiple Videos Test ===
+Extracting Video 1: video1.mp4
+Extracting Video 2: video2.mp4
+
+Alpie Seed Response:
+It is impossible to describe or compare the content of **video1.mp4** and **video2.mp4**.
+
+As an AI text model, I do not have the ability to access, watch, or play video files. I can only process the text or image data you provide. In your message, only static thumbnails or frames from the files were included.
+
+Based on the four frames provided for each video, the content appears to be identical:
+*   A bright red circular dot appears on the left side of a white background.
+*   The dot moves horizontally to the right across the screen.
+*   The dot stops at the far right side of the white background.
+
+Without further context or the full video files, I cannot determine if there are any differences between them.
+
+--- stderr ---
+
+
+===== FAIL line 545 [Thinking Off (Default)] =====
+import json
+import os
+from pi169 import Pi169Client, Pi169Error
+
+MODEL = "alpie_seed"
+PROMPT = "What is the weather in Patna right now?"
+
+
+def get_weather(city: str) -> dict:
+    # Dummy data for testing; replace with a real weather API
+    return {"city": city, "temp_c": 26, "condition": "Clear"}
+
+
+tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": "Get the current weather for a city.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "city": {"type": "string", "description": "City name"}
+                },
+                "required": ["city"],
+            },
+        },
+    }
+]
+
+messages = [{"role": "user", "content": PROMPT}]
+
+client = Pi169Client(
+    api_key=os.environ["ALPIE_API_KEY"],
+    memory=False,
+    timeout=120.0,
+)
+
+try:
+    # Step 1: Model decides to invoke a tool (non-thinking by default)
+    response = client.chat.completions.create(
+        model=MODEL,
+        messages=messages,
+        tools=tools,
+        tool_choice="auto",
+        max_tokens=2048,
+    )
+
+    assistant_msg = response.choices[0].message
+
+    if not assistant_msg.tool_calls:
+        print("No tool call made. Reply:", assistant_msg.content)
+    else:
+        messages.append(assistant_msg.to_dict())
+
+        # Step 2: Execute local tool logic and append tool results
+        for call in assistant_msg.tool_calls:
+            args = json.loads(call.function.arguments)
+            print(f"Tool call: {call.function.name}({args})")
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "name": call.function.name,
+                "content": json.dumps(get_weather(args["city"])),
+            })
+
+        # Step 3: Model generates final response using tool output
+        final = client.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools=tools,
+            max_tokens=2048,
+        )
+        print("Final answer:", final.choices[0].message.content)
+
+except Pi169Error as e:
+    print("Pi169 error:", e)
+
+finally:
+    client.close()
+exit code 0
+--- stdout ---
+Pi169 error: [500] Server error 500: Unexpected error in chat completion
+
+--- stderr ---
+
+
+===== PASS line 633 [Thinking On] =====
+import os
+from pi169 import Pi169Client
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"], memory=False, timeout=180.0)
+messages = [{"role": "user", "content": "What is the weather in Patna right now?"}]
+tools = [{"type": "function", "function": {"name": "get_weather",
+    "description": "Get the current weather for a city.",
+    "parameters": {"type": "object", "properties": {"city": {"type": "string"}},
+                   "required": ["city"]}}}]
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=messages,
+    tools=tools,
+    tool_choice="auto",
+    enable_thinking=True,
+    max_tokens=4096,
+)
+assistant_msg = response.choices[0].message
+print("Thinking:", getattr(assistant_msg, "reasoning", None))
+exit code 0
+--- stdout ---
+Thinking: <think>
+The user is asking about the current weather in Patna. I should use the get_weather function to retrieve this information. Patna is a country city in India.
+
+The user is asking about weather in Patna, but the tool I have available doesn't have a server-side implementation. I need to let the user know that I cannot access current weather information directly.
+
+Following my instructions:
+- Be factual and clear about what I can and cannot do
+- Don't fabricate information
+- Provide a helpful response
+- Stay respectful and neutral
+
+I should explain that I don't have access to real-time weather data through my available tools.
+</think>
+
+--- stderr ---
+
+
+===== PASS line 652 [Automatic Session Memory (SQLite + FAISS)] =====
+import os
+from pi169 import Pi169Client
+
+client = Pi169Client(api_key=os.environ["ALPIE_API_KEY"])
+
+# Turn 1: Context is saved automatically to this client's session
+client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "Our production cluster runs in Patna with max_tokens=2048."}],
+)
+
+# Turn 2: Context is recalled automatically on subsequent turns
+response = client.chat.completions.create(
+    model="alpie_seed",
+    messages=[{"role": "user", "content": "Where is our cluster hosted and what is max_tokens?"}],
+)
+print(response.choices[0].message.content)
+
+# Optional: Run a stateless call without reading or writing memory
+stateless = client.chat.completions.create(
+    model="alpie-32b",
+    messages=[{"role": "user", "content": "What is 17 * 23?"}],
+    max_tokens=4096,
+    memory=False,
+)
+
+client.close()
+exit code 0
+--- stdout ---
+Your production cluster is hosted in **Patna**, and the current `max_tokens` setting is **2048**.
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 1730.04it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 688 [Non-Streaming] =====
+import asyncio
+import os
+from dotenv import load_dotenv
+from pi169 import AsyncPi169Client
+
+load_dotenv()
+
+async def main():
+    api_key = os.getenv("ALPIE_API_KEY")
+    if not api_key:
+        raise ValueError("API key missing")
+
+    async with AsyncPi169Client(api_key=api_key, memory=False) as client:
+        response = await client.chat.completions.create(
+            model="alpie_seed",
+            messages=[
+                {"role": "user", "content": "What is the capital of France?"}
+            ],
+        )
+        print(response.choices[0].message.content)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+exit code 0
+--- stdout ---
+The capital of France is Paris.
+
+--- stderr ---
+
+
+===== PASS line 716 [Streaming] =====
+import asyncio
+import os
+from dotenv import load_dotenv
+from pi169 import AsyncPi169Client
+
+load_dotenv()
+
+async def main():
+    api_key = os.getenv("ALPIE_API_KEY")
+    if not api_key:
+        raise ValueError("API key missing")
+
+    async with AsyncPi169Client(api_key=api_key, memory=False) as client:
+        stream = await client.chat.completions.create(
+            model="alpie_seed",
+            messages=[
+                {"role": "user", "content": "What is the capital of France?"}
+            ],
+            stream=True,
+        )
+
+        async for chunk in stream:
+            if chunk.delta_content:
+                print(chunk.delta_content, end="", flush=True)
+        print()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+exit code 0
+--- stdout ---
+The capital of France is Paris.
+
+--- stderr ---
+
+
+===== PASS line 749 [Concurrent Requests] =====
+import asyncio
+import os
+from dotenv import load_dotenv
+from pi169 import AsyncPi169Client
+
+load_dotenv()
+
+async def main():
+    api_key = os.getenv("ALPIE_API_KEY")
+    if not api_key:
+        raise ValueError("API key missing")
+
+    async with AsyncPi169Client(api_key=api_key, memory=False) as client:
+        # Create multiple tasks
+        tasks = [
+            client.chat.completions.create(
+                model="alpie_seed",
+                messages=[{"role": "user", "content": f"What is {n} + {n}?"}]
+            )
+            for n in range(1, 6)
+        ]
+
+        # Execute concurrently
+        responses = await asyncio.gather(*tasks)
+
+        for i, response in enumerate(responses, 1):
+            print(f"Response {i}: {response.choices[0].message.content}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
+exit code 0
+--- stdout ---
+Response 1: 1 + 1 equals 2.
+Response 2: 2 + 2 equals 4. This is a fundamental arithmetic fact where two units are added to another two units, resulting in a total of four.
+Response 3: 3 + 3 equals 6.
+Response 4: 4 + 4 = 8.
+Response 5: 5 + 5 = 10.
+
+--- stderr ---
+
+
+===== PASS line 791 [Rate Limits and Quotas] =====
+{
+  "status": 429,
+  "error": "rate_limit_exceeded"
+}
+
+
+===== SKIP line 818 [Base Exception] =====
+illustration only
+illustration only
+
+===== SKIP line 825 [Exception Hierarchy] =====
+text block
+text block
+
+===== PASS line 843 [Example Error Response] =====
+{
+  "error": {
+    "message": "Key not active",
+    "type": "key_not_active",
+    "code": 402
+  }
+}
+
+
+===== SKIP line 855 [Example Error Response] =====
+illustration only
+illustration only
+
+===== SKIP line 863 [Catching Errors (Sync)] =====
+illustration only
+illustration only
+
+===== PASS line 874 [Catching Errors (Sync)] =====
+from pi169 import (
+    Pi169Client,
+    AuthError,
+    UnsupportedParamsError,
+    RateLimitError,
+    TimeoutError,
+    KeyNotActive,
+    ModelNotFoundError,
+    Pi169Error,
+)
+
+client = Pi169Client(api_key="YOUR_API_KEY")
+
+try:
+    response = client.chat.completions.create(
+        model="alpie_seed",
+        messages=[{"role": "user", "content": "Hello!"}],
+        max_tokens=500,
+    )
+
+except AuthError:
+    print("Invalid API key.")
+
+except KeyNotActive:
+    print("Your API key is not active.")
+
+except UnsupportedParamsError as e:
+    print("Invalid parameter for model:", e.message)
+
+except RateLimitError:
+    print("Rate limit exceeded. Please try again later.")
+
+except TimeoutError:
+    print("The request timed out.")
+
+except ModelNotFoundError:
+    print("The requested model does not exist.")
+
+except Pi169Error as e:
+    print("A Pi169 SDK error occurred:", e)
+
+else:
+    print("Response:", response.choices[0].message.content)
+exit code 0
+--- stdout ---
+Response: Hello! How can I assist you today?
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2243.08it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+
+===== PASS line 922 [Catching Errors (Async)] =====
+import asyncio
+from pi169 import (
+    AsyncPi169Client,
+    AuthError,
+    UnsupportedParamsError,
+    RateLimitError,
+    TimeoutError,
+    KeyNotActive,
+    ModelNotFoundError,
+    Pi169Error,
+)
+
+async def main():
+    async with AsyncPi169Client(api_key="YOUR_API_KEY") as client:
+        try:
+            response = await client.chat.completions.create(
+                model="alpie_seed",
+                messages=[{"role": "user", "content": "Hello!"}],
+                max_tokens=500,
+            )
+
+        except AuthError:
+            print("Invalid API key.")
+
+        except KeyNotActive:
+            print("Your API key is not active.")
+
+        except UnsupportedParamsError as e:
+            print("Invalid parameter for model:", e.message)
+
+        except RateLimitError:
+            print("Rate limit exceeded. Please try again later.")
+
+        except TimeoutError:
+            print("The request timed out.")
+
+        except ModelNotFoundError:
+            print("The requested model does not exist.")
+
+        except Pi169Error as e:
+            print("A Pi169 SDK error occurred:", e)
+
+        else:
+            print("Response:", response.choices[0].message.content)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+exit code 0
+--- stdout ---
+Response: Hello! How can I help you today?
+
+--- stderr ---
+
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 103/103 [00:00<00:00, 2208.56it/s]
+
+
+===== SKIP line 1027 [Project Structure] =====
+text block
+text block
+
+===== SKIP line 1056 [Install Test Dependencies] =====
+pip install pytest pytest-httpx pytest-asyncio respx pytest-mock
+pip install pytest pytest-httpx pytest-asyncio respx pytest-mock
+
+===== PASS line 1062 [Run Tests] =====
+pytest
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collected 46 items
+
+tests\test_alpie_core.py ....................                            [ 43%]
+tests\test_alpie_seed.py ...............                                 [ 76%]
+tests\test_cli_seed.py ....                                              [ 84%]
+tests\test_multimodal.py .......                                         [100%]
+
+============================= 46 passed in 8.06s ==============================
+
+--- stderr ---
+
+
+===== PASS line 1063 [Run Tests] =====
+pytest -v
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0 -- C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collecting ... collected 46 items
+
+tests/test_alpie_core.py::test_alpie_alias_points_to_pi169_client PASSED [  2%]
+tests/test_alpie_core.py::test_client_defaults_to_automatic_session_memory PASSED [  4%]
+tests/test_alpie_core.py::test_missing_api_key_raises_auth_error PASSED  [  6%]
+tests/test_alpie_core.py::test_alpie_core_pure_reasoning_spec_and_tool_choice_rejection PASSED [  8%]
+tests/test_alpie_core.py::test_alpie_core_allows_small_max_tokens_down_to_1 PASSED [ 10%]
+tests/test_alpie_core.py::test_alpie_core_rejects_max_tokens_above_16384 PASSED [ 13%]
+tests/test_alpie_core.py::test_alpie_core_rejects_zero_or_negative_max_tokens PASSED [ 15%]
+tests/test_alpie_core.py::test_alpie_core_rejects_video_frames PASSED    [ 17%]
+tests/test_alpie_core.py::test_alpie_core_sync_non_streaming_multi_turn PASSED [ 19%]
+tests/test_alpie_core.py::test_alpie_core_sync_streaming PASSED          [ 21%]
+tests/test_alpie_core.py::test_alpie_core_async_non_streaming_and_streaming PASSED [ 23%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[401-error_payload0-AuthError] PASSED [ 26%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[400-error_payload1-ContextWindowExceededError] PASSED [ 28%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[402-error_payload2-KeyNotActive] PASSED [ 30%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[402-error_payload3-LimitExceededError] PASSED [ 32%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[404-error_payload4-ModelNotFoundError] PASSED [ 34%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[429-error_payload5-RateLimitError] PASSED [ 36%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[503-error_payload6-EngineOverloadedError] PASSED [ 39%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[500-error_payload7-ServerError] PASSED [ 41%]
+tests/test_alpie_core.py::test_cli_defaults_to_alpie_32b_and_auto_memory PASSED [ 43%]
+tests/test_alpie_seed.py::test_model_registry_specs PASSED               [ 45%]
+tests/test_alpie_seed.py::test_default_max_tokens PASSED                 [ 47%]
+tests/test_alpie_seed.py::test_alpie_seed_rejects_max_tokens_below_500 PASSED [ 50%]
+tests/test_alpie_seed.py::test_alpie_seed_rejects_max_tokens_above_100000 PASSED [ 52%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_multimodal_images PASSED [ 54%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_tools PASSED           [ 56%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_enable_thinking_toggle PASSED [ 58%]
+tests/test_alpie_seed.py::test_alpie_seed_thinking_mode_payload_serialization PASSED [ 60%]
+tests/test_alpie_seed.py::test_tool_call_response_parsing_and_roundtrip PASSED [ 63%]
+tests/test_alpie_seed.py::test_stream_chunk_parses_delta_tool_calls PASSED [ 65%]
+tests/test_alpie_seed.py::test_sync_client_sends_tools_and_default_max_tokens PASSED [ 67%]
+tests/test_alpie_seed.py::test_async_client_tool_calling_and_thinking_mode PASSED [ 69%]
+tests/test_alpie_seed.py::test_extract_text_filters_video_frame_tags PASSED [ 71%]
+tests/test_alpie_seed.py::test_strip_reasoning_tokens PASSED             [ 73%]
+tests/test_alpie_seed.py::test_automatic_session_memory_strips_thinking_traces PASSED [ 76%]
+tests/test_cli_seed.py::test_cli_multimodal_image_uses_auto_memory_and_default_non_thinking PASSED [ 78%]
+tests/test_cli_seed.py::test_cli_enable_and_no_thinking_flags PASSED     [ 80%]
+tests/test_cli_seed.py::test_cli_no_memory_flag_disables_memory PASSED   [ 82%]
+tests/test_cli_seed.py::test_cli_test_tools_roundtrip PASSED             [ 84%]
+tests/test_multimodal.py::test_encode_image_from_local_file PASSED       [ 86%]
+tests/test_multimodal.py::test_encode_image_from_url_and_data_url PASSED [ 89%]
+tests/test_multimodal.py::test_encode_image_from_bytes_and_pil_duck_type PASSED [ 91%]
+tests/test_multimodal.py::test_encode_image_errors PASSED                [ 93%]
+tests/test_multimodal.py::test_extract_video_frames_with_mock_cv2 PASSED [ 95%]
+tests/test_multimodal.py::test_extract_video_frames_missing_file PASSED  [ 97%]
+tests/test_multimodal.py::test_build_multimodal_content PASSED           [100%]
+
+============================= 46 passed in 8.11s ==============================
+
+--- stderr ---
+
+
+===== PASS line 1064 [Run Tests] =====
+pytest tests/test_alpie_core.py -v
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0 -- C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collecting ... collected 20 items
+
+tests/test_alpie_core.py::test_alpie_alias_points_to_pi169_client PASSED [  5%]
+tests/test_alpie_core.py::test_client_defaults_to_automatic_session_memory PASSED [ 10%]
+tests/test_alpie_core.py::test_missing_api_key_raises_auth_error PASSED  [ 15%]
+tests/test_alpie_core.py::test_alpie_core_pure_reasoning_spec_and_tool_choice_rejection PASSED [ 20%]
+tests/test_alpie_core.py::test_alpie_core_allows_small_max_tokens_down_to_1 PASSED [ 25%]
+tests/test_alpie_core.py::test_alpie_core_rejects_max_tokens_above_16384 PASSED [ 30%]
+tests/test_alpie_core.py::test_alpie_core_rejects_zero_or_negative_max_tokens PASSED [ 35%]
+tests/test_alpie_core.py::test_alpie_core_rejects_video_frames PASSED    [ 40%]
+tests/test_alpie_core.py::test_alpie_core_sync_non_streaming_multi_turn PASSED [ 45%]
+tests/test_alpie_core.py::test_alpie_core_sync_streaming PASSED          [ 50%]
+tests/test_alpie_core.py::test_alpie_core_async_non_streaming_and_streaming PASSED [ 55%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[401-error_payload0-AuthError] PASSED [ 60%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[400-error_payload1-ContextWindowExceededError] PASSED [ 65%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[402-error_payload2-KeyNotActive] PASSED [ 70%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[402-error_payload3-LimitExceededError] PASSED [ 75%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[404-error_payload4-ModelNotFoundError] PASSED [ 80%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[429-error_payload5-RateLimitError] PASSED [ 85%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[503-error_payload6-EngineOverloadedError] PASSED [ 90%]
+tests/test_alpie_core.py::test_alpie_core_http_error_mapping[500-error_payload7-ServerError] PASSED [ 95%]
+tests/test_alpie_core.py::test_cli_defaults_to_alpie_32b_and_auto_memory PASSED [100%]
+
+============================= 20 passed in 5.09s ==============================
+
+--- stderr ---
+
+
+===== PASS line 1065 [Run Tests] =====
+pytest tests/test_alpie_seed.py -v
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0 -- C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collecting ... collected 15 items
+
+tests/test_alpie_seed.py::test_model_registry_specs PASSED               [  6%]
+tests/test_alpie_seed.py::test_default_max_tokens PASSED                 [ 13%]
+tests/test_alpie_seed.py::test_alpie_seed_rejects_max_tokens_below_500 PASSED [ 20%]
+tests/test_alpie_seed.py::test_alpie_seed_rejects_max_tokens_above_100000 PASSED [ 26%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_multimodal_images PASSED [ 33%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_tools PASSED           [ 40%]
+tests/test_alpie_seed.py::test_alpie_core_rejects_enable_thinking_toggle PASSED [ 46%]
+tests/test_alpie_seed.py::test_alpie_seed_thinking_mode_payload_serialization PASSED [ 53%]
+tests/test_alpie_seed.py::test_tool_call_response_parsing_and_roundtrip PASSED [ 60%]
+tests/test_alpie_seed.py::test_stream_chunk_parses_delta_tool_calls PASSED [ 66%]
+tests/test_alpie_seed.py::test_sync_client_sends_tools_and_default_max_tokens PASSED [ 73%]
+tests/test_alpie_seed.py::test_async_client_tool_calling_and_thinking_mode PASSED [ 80%]
+tests/test_alpie_seed.py::test_extract_text_filters_video_frame_tags PASSED [ 86%]
+tests/test_alpie_seed.py::test_strip_reasoning_tokens PASSED             [ 93%]
+tests/test_alpie_seed.py::test_automatic_session_memory_strips_thinking_traces PASSED [100%]
+
+============================= 15 passed in 2.73s ==============================
+
+--- stderr ---
+
+
+===== PASS line 1066 [Run Tests] =====
+pytest tests/test_multimodal.py -v
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0 -- C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collecting ... collected 7 items
+
+tests/test_multimodal.py::test_encode_image_from_local_file PASSED       [ 14%]
+tests/test_multimodal.py::test_encode_image_from_url_and_data_url PASSED [ 28%]
+tests/test_multimodal.py::test_encode_image_from_bytes_and_pil_duck_type PASSED [ 42%]
+tests/test_multimodal.py::test_encode_image_errors PASSED                [ 57%]
+tests/test_multimodal.py::test_extract_video_frames_with_mock_cv2 PASSED [ 71%]
+tests/test_multimodal.py::test_extract_video_frames_missing_file PASSED  [ 85%]
+tests/test_multimodal.py::test_build_multimodal_content PASSED           [100%]
+
+============================== 7 passed in 0.37s ==============================
+
+--- stderr ---
+
+
+===== PASS line 1067 [Run Tests] =====
+pytest tests/test_cli_seed.py -v
+exit code 0
+--- stdout ---
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.0.1, pluggy-1.6.0 -- C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abcom\OneDrive - Startech Networks, Inc\Desktop\seed_SDK\SDK_DEV
+configfile: pyproject.toml
+plugins: anyio-4.11.0, mock-3.15.1
+collecting ... collected 4 items
+
+tests/test_cli_seed.py::test_cli_multimodal_image_uses_auto_memory_and_default_non_thinking PASSED [ 25%]
+tests/test_cli_seed.py::test_cli_enable_and_no_thinking_flags PASSED     [ 50%]
+tests/test_cli_seed.py::test_cli_no_memory_flag_disables_memory PASSED   [ 75%]
+tests/test_cli_seed.py::test_cli_test_tools_roundtrip PASSED             [100%]
+
+============================== 4 passed in 0.35s ==============================
+
+--- stderr ---
+
+
+===== SKIP line 1074 [Environment Variables] =====
+ALPIE_API_KEY=your_api_key_here
+ALPIE_API_KEY=your_api_key_here
+
+===== PASS line 1077 [Environment Variables] =====
+import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
+
+load_dotenv()
+
+api_key = os.getenv("ALPIE_API_KEY")
+client = Pi169Client(api_key=api_key)
+exit code 0
+--- stdout ---
+
+--- stderr ---
+

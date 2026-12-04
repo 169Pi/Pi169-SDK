@@ -25,7 +25,7 @@ class Pi169Error(Exception):
         return self.message
 
 
-# 🔁 Backward compatibility
+# Backward compatibility
 class AlpieError(Pi169Error):
     """Deprecated: use Pi169Error instead."""
     pass
