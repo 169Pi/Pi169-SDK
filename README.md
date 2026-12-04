@@ -1136,4 +1136,4 @@ Apache 2.0
 
 169Pi is the edge AI company. We build the Alpie family of models and the stack to run them anywhere: phones, laptops, servers, cloud, or fully offline. Our models are quantized from day one, small enough to run on your own hardware and capable enough to do real work. Your data stays where you put it.
 
-© 169Pi
+© 169PI
