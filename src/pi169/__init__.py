@@ -44,7 +44,7 @@ from .multimodal import (
     build_multimodal_content,
 )
 
-__version__ = "0.2.7"
+__version__ = "0.1.0"
 
 # Backward compatibility
 Alpie = Pi169Client

@@ -7,7 +7,7 @@ Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie
 ## Quick Start
 
 ```bash
-# Install the SDK (with optional image & video support)
+# Install the SDK with memory, image, and video support
 pip install "pi169[all]"
 
 # Set your API key
@@ -24,13 +24,11 @@ That's it! You're ready to interact with Alpie Core and Alpie Seed from your ter
 ## Installation
 
 ```bash
-# Base SDK (includes httpx, numpy, faiss-cpu, and sentence-transformers)
-pip install pi169
-
-# Optional multimodal extras for Alpie Seed
-pip install "pi169[image]"   # Pillow support for PIL.Image inputs
-pip install "pi169[video]"   # OpenCV support for video frame extraction
-pip install "pi169[all]"     # Both image and video extras
+pip install pi169              # Lightweight core SDK & CLI (stateless inference)
+pip install "pi169[memory]"    # Local SQLite + FAISS semantic session memory
+pip install "pi169[image]"     # Pillow support for PIL.Image inputs
+pip install "pi169[video]"     # OpenCV support for video frame extraction
+pip install "pi169[all]"       # Full multimodal + local session memory support
 ```
 
 Python 3.10+ required.
@@ -109,7 +107,7 @@ client = AsyncPi169Client(
 - **Non-thinking by default** (`alpie_seed`), with opt-in `<think>` reasoning via `enable_thinking=True` (`--enable-thinking` in CLI)
 - **Multimodal inputs** (`alpie_seed`) via `encode_image`, `extract_video_frames`, and `build_multimodal_content`
 - **Tool / function calling** (`alpie_seed`) with OpenAI-compatible `tools`, `tool_choice`, `ToolCall` / `FunctionCall` types, and `--tool-calling` CLI round-trips
-- **Automatic session-isolated semantic memory** backed by SQLite and FAISS (enabled by default; pass `memory=False` or `--no-memory` for stateless calls)
+- **Automatic session-isolated semantic memory** backed by SQLite and FAISS (requires `pi169[memory]`; on by default once installed; pass `memory=False` or `--no-memory` for stateless calls)
 - **CLI** for text, image, video, tool-calling, and thinking modes
 - **Streaming and non-streaming** chat completions
 - **Async/await** support for concurrent requests
@@ -122,7 +120,7 @@ client = AsyncPi169Client(
 
 Use Alpie models directly from your terminal. The CLI reads the `ALPIE_API_KEY` environment variable.
 
-**Linux / macOS:**
+### Setting Up Your API Key
 
 **macOS / Linux:**
 
@@ -142,7 +140,7 @@ set ALPIE_API_KEY=your_key_here
 $env:ALPIE_API_KEY = "your_key_here"
 ```
 
-Session memory is enabled by default. Add `--no-memory` for independent test cases. Run `pi169 --help` to see all flags.
+Session memory is on by default when `pi169[memory]` is installed. Add `--no-memory` for independent test cases. Run `pi169 --help` to see all flags.
 
 ### Alpie Seed: Non-Thinking Default vs. Thinking Enabled
 
@@ -233,12 +231,14 @@ pi169 "Give me a quick regex for email validation" --model alpie_seed --no-memor
 
 ```python
 import os
+from dotenv import load_dotenv
+from pi169 import Pi169Client
 
-from pi169 import Pi169Client, Pi169Error
+load_dotenv()
 
-MODEL = "alpie_seed"
-PROMPT = "What is AI?"
-ENABLE_THINKING = True
+api_key = os.getenv("ALPIE_API_KEY")
+if not api_key:
+    raise ValueError("API key missing")
 
 client = Pi169Client(api_key=api_key, memory=False)
 
@@ -421,6 +421,121 @@ finally:
     client.close()
 ```
 
+### Multiple Images
+
+```python
+import os
+from pi169 import Pi169Client, Pi169Error, build_multimodal_content
+
+IMAGES = [
+    "Benchmark.png",
+    "image2.jpg",
+]
+
+def main():
+    client = Pi169Client(
+        api_key=os.environ["ALPIE_API_KEY"],
+        memory=False,
+        timeout=180.0,
+    )
+
+    try:
+        print("=== Multiple Images Test ===")
+
+        content = build_multimodal_content(
+            text="Compare all attached images and summarize the key differences.",
+            images=IMAGES,
+        )
+
+        response = client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": content}],
+            max_tokens=1024,
+            stream=False,
+        )
+
+        print("\nAlpie Seed Response:")
+        print(response.choices[0].message.content)
+
+    except Pi169Error as e:
+        print(f"Pi169 API/SDK error: {e}")
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### Multiple Videos
+
+Requires `pip install "pi169[video]"`.
+
+```python
+import os
+from pathlib import Path
+from pi169 import Pi169Client, Pi169Error, extract_video_frames
+
+VIDEOS = [
+    "video1.mp4",
+    "video2.mp4",
+]
+
+MAX_FRAMES_PER_VIDEO = 4
+
+
+def main():
+    client = Pi169Client(
+        api_key=os.environ["ALPIE_API_KEY"],
+        memory=False,
+        timeout=180.0,
+    )
+
+    try:
+        print("=== Multiple Videos Test ===")
+
+        content = [
+            {
+                "type": "text",
+                "text": "Describe what happens in each video and compare them."
+            }
+        ]
+
+        for idx, video_path in enumerate(VIDEOS, start=1):
+            print(f"Extracting Video {idx}: {video_path}")
+
+            content.append({
+                "type": "text",
+                "text": f"--- Video {idx}: {Path(video_path).name} ---"
+            })
+
+            frames = extract_video_frames(
+                video_path,
+                max_frames=MAX_FRAMES_PER_VIDEO,
+            )
+
+            content.extend(frames)
+
+        response = client.chat.completions.create(
+            model="alpie_seed",
+            messages=[{"role": "user", "content": content}],
+            max_tokens=1024,
+            stream=False,
+        )
+
+        print("\nAlpie Seed Response:")
+        print(response.choices[0].message.content)
+
+    except Pi169Error as e:
+        print(f"Pi169 API/SDK error: {e}")
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ## Tool / Function Calling (`alpie_seed`)
 
 > **Note:** pass `memory=False` for tool calling. With memory enabled, tool call and tool result fields are not preserved between steps.
@@ -529,6 +644,8 @@ print("Thinking:", getattr(assistant_msg, "reasoning", None))
 ```
 
 ## Automatic Session Memory (SQLite + FAISS)
+
+Requires `pip install "pi169[memory]"`. Without it, requests run statelessly and the SDK shows a warning.
 
 Every `Pi169Client` and `AsyncPi169Client` instance tracks session-isolated semantic memory across turns, with no extra flags:
 
@@ -886,7 +1003,7 @@ if __name__ == "__main__":
 - Complex conversations or multi-step tool-calling workflows
 - Error handling
 - Processing multiple requests
-- Integrating with existing Python code
+- Integration with existing Python code
 
 ### Async vs Sync
 
@@ -1011,8 +1128,12 @@ Initial public release with sync, async, and streaming support for Alpie Core.
 - pytest-based test suite
 - CLI, async, best-practice, testing, and environment variable documentation
 
-## License
+ ## License
 
-Apache 2.0
+ Apache 2.0
 
-© 169PI
++## About 169Pi
++
++169Pi is the edge AI company. We build the Alpie family of models and the stack to run them anywhere: phones, laptops, servers, cloud, or fully offline. Our models are quantized from day one, small enough to run on your own hardware and capable enough to do real work. Your data stays where you put it.
++
+ © 169PI
