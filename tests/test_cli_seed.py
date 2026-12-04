@@ -157,7 +157,7 @@ def test_cli_test_tools_roundtrip(monkeypatch, capsys):
             "What is the weather in Patna?",
             "--model",
             "alpie_seed",
-            "--test-tools",
+            "--tool-calling",
         ],
     )
 

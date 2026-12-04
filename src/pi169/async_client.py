@@ -398,6 +398,10 @@ class AsyncChatCompletions:
                     f"Invalid message type: {type(msg)}"
                 )
 
+        # alpie_seed is non-thinking unless explicitly enabled
+        if model == "alpie_seed" and enable_thinking is None:
+            enable_thinking = False
+
         # Validate model constraints (max_tokens bounds, multimodal, tools, thinking toggle)
         validate_request_for_model(
             model=model,

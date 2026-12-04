@@ -61,7 +61,7 @@ def get_model_spec(model: str) -> Optional[ModelSpec]:
 
 
 def get_default_max_tokens(model: str) -> int:
-    """Return an appropriate default max_tokens value for the given model."""
+    """Return the default max_tokens value for a model (1024 for 'alpie_seed', 1000 for 'alpie-32b' or custom models)."""
     spec = get_model_spec(model)
     if spec is not None:
         return spec.default_max_tokens

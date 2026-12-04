@@ -120,14 +120,14 @@ def test_alpie_seed_thinking_mode_payload_serialization():
     }
 
     with patch("httpx.Client.post", return_value=mock_response) as mock_post:
-        # 1. Default omits enable_thinking (non-thinking mode by default)
+        # 1. Default sends enable_thinking=False (non-thinking mode)
         client.chat.completions.create(
             model="alpie_seed",
             messages=[{"role": "user", "content": "Hello"}],
         )
         default_payload = mock_post.call_args.kwargs["json"]
-        assert "enable_thinking" not in default_payload
-        assert "chat_template_kwargs" not in default_payload
+        assert default_payload["enable_thinking"] is False
+        assert default_payload["chat_template_kwargs"] == {"enable_thinking": False}
 
         # 2. Explicit enable_thinking=True sends both top-level and chat_template_kwargs
         client.chat.completions.create(

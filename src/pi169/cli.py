@@ -48,7 +48,7 @@ DEFAULT_TEST_TOOLS: List[Dict[str, Any]] = [
 
 
 def _execute_demo_tool(name: str, raw_arguments: str) -> str:
-    """Execute built-in demo tools when --test-tools is used in the CLI."""
+    """Execute built-in demo tools when --tool-calling is used in the CLI."""
     try:
         args = json.loads(raw_arguments) if raw_arguments else {}
     except json.JSONDecodeError:
@@ -151,7 +151,7 @@ def main() -> None:
         help="Maximum frames to sample when --video is provided (default: 8)",
     )
     parser.add_argument(
-        "--test-tools",
+        "--tool-calling",
         action="store_true",
         help="Attach built-in demo tools and run a full tool-calling round-trip (alpie_seed only)",
     )
@@ -199,7 +199,7 @@ def main() -> None:
     tools: List[Dict[str, Any]] | None = None
     if args.tools_file:
         tools = json.loads(Path(args.tools_file).read_text(encoding="utf-8"))
-    elif args.test_tools:
+    elif args.tool_calling:
         tools = DEFAULT_TEST_TOOLS
 
     client = Pi169Client(
