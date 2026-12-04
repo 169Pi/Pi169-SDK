@@ -99,7 +99,7 @@ client = AsyncPi169Client(
 | Model | Product Name | Mode / Architecture | Parameters | Context Window | Max Tokens | Capabilities |
 |---|---|---|---|---|---|---|
 | `alpie-32b` | Alpie Core | Pure Reasoning (always-on `<think>`, non-hybrid) | 32B (4-bit) | 65,536 | Up to 16,384 | Text only (mathematics, coding, deep reasoning); no images/video, tool calling, or thinking toggle |
-| `alpie_seed` | Alpie Seed | Multimodal + Hybrid Thinking + Tool-Capable | ~9B | 262,144 | 500 – 100,000 | Text, images, video (frame-based), tool calling, non-thinking by default (`enable_thinking=True` opt-in) |
+| `alpie_seed` | Alpie Seed | Multimodal + Hybrid Thinking + Tool-Capable | 9B | 262,144 | 100,000 | Text, images, video (frame-based), tool calling, non-thinking by default (`enable_thinking=True` opt-in) |
 
 ## Features
 
