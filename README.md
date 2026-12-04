@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/badge/PyPI-pi169-blue)](https://pypi.org/project/pi169/)
 
-Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie Core (`alpie-32b`)**—a fine-tuned 32B pure-reasoning model running in native 4-bit precision—and **Alpie Seed (`alpie_seed`)**—a 9B multimodal model supporting text, images, video, hybrid thinking, and tool calling. It provides a production-ready interface for synchronous, asynchronous, and streaming inference with automatic session-isolated semantic memory.
+Pi169 is the official Python SDK and CLI for **169Pi** models, including **Alpie Core (`alpie-32b`)** a fine-tuned 32B pure-reasoning model running in native 4-bit precision and **Alpie Seed (`alpie_seed`)** a 9B multimodal model supporting text, images, video, hybrid thinking, and tool calling. It provides a production-ready interface for synchronous, asynchronous, and streaming inference with automatic session-isolated semantic memory.
 
 ## Quick Start
 
