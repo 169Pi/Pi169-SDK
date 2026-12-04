@@ -122,7 +122,7 @@ client = AsyncPi169Client(
 
 Use Alpie models directly from your terminal. The CLI reads the `ALPIE_API_KEY` environment variable.
 
-### Setting Up Your API Key
+**Linux / macOS:**
 
 **macOS / Linux:**
 
@@ -233,14 +233,12 @@ pi169 "Give me a quick regex for email validation" --model alpie_seed --no-memor
 
 ```python
 import os
-from dotenv import load_dotenv
-from pi169 import Pi169Client
 
-load_dotenv()
+from pi169 import Pi169Client, Pi169Error
 
-api_key = os.getenv("ALPIE_API_KEY")
-if not api_key:
-    raise ValueError("API key missing")
+MODEL = "alpie_seed"
+PROMPT = "What is AI?"
+ENABLE_THINKING = True
 
 client = Pi169Client(api_key=api_key, memory=False)
 
@@ -888,7 +886,7 @@ if __name__ == "__main__":
 - Complex conversations or multi-step tool-calling workflows
 - Error handling
 - Processing multiple requests
-- Integration with existing Python code
+- Integrating with existing Python code
 
 ### Async vs Sync
 
